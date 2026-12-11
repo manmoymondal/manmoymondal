@@ -3,16 +3,29 @@
 [![Manmoy Mondal profile views](https://u8views.com/api/v1/github/profiles/215168132/views/day-week-month-total-count.svg)](https://u8views.com/github/manmoymondal)
 
 
-**manmoymondal/manmoymondal** is a ✨ _special_ ✨ repository because its `README.md` (this file) appears on your GitHub profile.
+### Hi there, I'm Manmoy Mondal 👋
 
-Here are some ideas to get you started:
+Backend-focused developer and B.Tech IT student building scalable systems, developer tools, and AI-integrated web applications.
 
-- 🔭 I’m currently working on ...
-- 🌱 I’m currently learning ...
-- 👯 I’m looking to collaborate on ...
-- 🤔 I’m looking for help with ...
-- 💬 Ask me about ...
-- 📫 How to reach me: ...
-- 😄 Pronouns: ...
-- ⚡ Fun fact: ...
+- 🔭 **Currently building:** Backend systems, AI webhook relays, and distributed data tools
+- 🌱 **Exploring:** Systems programming, OS/DBMS internals, and open-source contributions
+- 💻 **Core Stack:** JavaScript, Node.js, Express, PostgreSQL, Linux, Git
+
+---
+
+#### 🛠️ Tech Stack
+<p align="left">
+  <a href="https://skillicons.dev">
+    <img src="https://skillicons.dev" />
+  </a>
+</p>
+
+---
+
+#### 📊 GitHub Overview
+<p align="left">
+  <img height="165" src="https://vercel.app" />
+  <img height="165" src="https://vercel.app" />
+</p>
+
 
