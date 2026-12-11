@@ -3,26 +3,33 @@
 [![Manmoy Mondal profile views](https://u8views.com/api/v1/github/profiles/215168132/views/day-week-month-total-count.svg)](https://u8views.com/github/manmoymondal)
 
 
-<h1 align="center">Hi 👋, I'm Your Name</h1>
-<h3 align="center">Aspiring Full-Stack Developer from India 🇮🇳</h3>
+<h1 align="center">YOUR NAME // @HANDLE</h1>
 
 <p align="center">
-  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&pause=1000&center=true&width=435&lines=Web+Developer;Python+Lover;Always+Learning" />
+  <img src="https://img.shields.io/github/followers/YOUR_USERNAME?style=flat-square&logo=github&labelColor=0d1117&color=30363d" />
+  <img src="https://komarev.com/ghpvc/?username=YOUR_USERNAME&label=views&style=flat-square&color=30363d" />
+  <a href="https://x.com/YOURX"><img src="https://img.shields.io/badge/x-000000?style=flat-square&logo=x&logoColor=white" /></a>
+  <a href="https://linkedin.com/in/YOURLINK"><img src="https://img.shields.io/badge/linkedin-0A66C2?style=flat-square&logo=linkedin&logoColor=white" /></a>
+  <a href="mailto:you@gmail.com"><img src="https://img.shields.io/badge/email-EA4335?style=flat-square&logo=gmail&logoColor=white" /></a>
 </p>
 
-### 🚀 About Me
-- 🔭 Working on: your current project
-- 🌱 Learning: React, Node.js
-- 💬 Ask me about: Python, HTML/CSS
-- 📫 Reach me: your@email.com
-
-### 🛠 Tech Stack
-![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
-![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
-![Git](https://img.shields.io/badge/Git-F05032?style=for-the-badge&logo=git&logoColor=white)
-
-### 📊 GitHub Stats
 <p align="center">
-  <img src="https://github-readme-stats.vercel.app/api?username=YOUR_USERNAME&show_icons=true&theme=tokyonight" />
+  <img src="images/pic1.png" width="280" />
+  <img src="images/pic2.png" width="280" />
 </p>
+
+<p align="center">
+  <a href="https://skillicons.dev">
+    <img src="https://skillicons.dev/icons?i=rust,ts,js,py,cpp,dart,react,html,css,linux,cloudflare,git&perline=12" />
+  </a>
+</p>
+
+<p align="center">
+  <img src="https://streak-stats.demolab.com?user=YOUR_USERNAME&theme=dark&hide_border=true&background=0d1117" />
+</p>
+
+<p align="center">
+  <img src="images/banner.png" width="600" />
+</p>
+
+<p align="center"><i>"Your favorite quote here."</i></p>
