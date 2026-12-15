@@ -6,6 +6,4 @@
   <img src="images/desktop.svg" width="100%" />
 </p>
 
-<p align="center">Building things for the terminal</p>
-
-<p align="center"><a href="https://x.com/YOUR_X_HANDLE">x</a> · <a href="https://linkedin.com/in/YOUR_LINKEDIN">linkedin</a> · <a href="mailto:your@email.com">email</a></p>
+<p align="center"><a href="https://github.com/manmoymondal">github</a> · <a href="mailto:monmoymondal46@gmail.com">email</a></p>
