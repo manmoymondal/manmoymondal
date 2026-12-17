@@ -401,9 +401,6 @@ def build(mode="cycle"):
     scene1 += (f'<text x="38" y="488" font-size="11.6"><tspan fill="{GREEN}">$</tspan>'
                f'<tspan fill="{PINK}"> whoami</tspan><tspan x="110" fill="{TEXT}" font-weight="700">manmoymondal</tspan></text>'
                f'<rect class="cur" x="198" y="476.6" width="7" height="13" rx="1" fill="{MAUVE}"/>')
-    scene1 += chip(38, 508, 132, CONTRIB, "contributions", PINK)
-    scene1 += chip(176, 508, 64, STREAK, streak_label(STREAK), GREEN)
-    scene1 += chip(246, 508, 86, REPOS, "repos", BLUE)
     scene1 += (f'<text x="38" y="552" font-size="9" fill="{S2}">fetch 0.42s</text>'
                f'<text x="368" y="552" text-anchor="end" font-size="9" fill="{S2}">80×24 · wayland</text>')
 
