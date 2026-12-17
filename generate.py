@@ -644,12 +644,21 @@ def build(mode="cycle"):
     return svg
 
 
+def output_paths():
+    """desktop.svg (auto-cycling) + desktop-1/2/3.svg (static workspaces, used by README <details> tabs)."""
+    base, ext = os.path.splitext(OUT)
+    return {"cycle": OUT, "1": f"{base}-1{ext}", "2": f"{base}-2{ext}", "3": f"{base}-3{ext}"}
+
+
 if __name__ == "__main__":
     refresh()
-    svg = build()
+    paths = output_paths()
     out_dir = os.path.dirname(OUT)
     if out_dir:
         os.makedirs(out_dir, exist_ok=True)
-    with open(OUT, "w", encoding="utf-8") as fh:
-        fh.write(svg)
-    print(f"wrote {OUT} ({len(svg)} bytes) — {CONTRIB} contributions, {STREAK} day streak, {REPOS} repos")
+    for mode, path in paths.items():
+        svg = build(mode)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(svg)
+        print(f"wrote {path} ({len(svg)} bytes)")
+    print(f"{CONTRIB} contributions · {STREAK} day streak · {REPOS} repos — workspaces 1/2/3 auto-cycle in {OUT}")
