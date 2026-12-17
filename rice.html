@@ -73,7 +73,11 @@
     display:none; flex-direction:column; justify-content:center; gap:.42cqw;
     background:#181825; border-radius:2px; pointer-events:none;
   }
-  .desktop.live[data-ws="1"] .np-live{display:flex}
+  .desktop.live[data-ws="1"] .np-live.np1{display:flex}
+  .np-live.np2{left:46.6%; top:78.4%; width:22.8%; height:5.4%; gap:.35cqw; border-radius:2px}
+  .desktop.live[data-ws="2"] .np-live.np2{display:flex}
+  .np2 .np-title{font-size:1.18cqw}
+  .np2 .np-artist{font-size:.9cqw}
   .np-title{font-size:1.75cqw; font-weight:700; color:#cdd6f4; line-height:1.05; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   .np-artist{font-size:1.06cqw; color:#a6adc8; line-height:1.05; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   .np-artist .np-src{color:#7f849c}
@@ -120,9 +124,14 @@
   <button class="play" id="playBtn" type="button" aria-label="Play lofi radio" aria-pressed="false" title="Play / pause lofi radio">
     <span class="badge" aria-hidden="true"></span>
   </button>
-  <div class="np-live" aria-hidden="true">
-    <div class="np-title" id="npTitle"></div>
-    <div class="np-artist"><span id="npArtist"></span><span class="np-src">  ·  laut.fm</span></div>
+  <div class="np-live np1" aria-hidden="true">
+    <div class="np-title" data-np-title></div>
+    <div class="np-artist"><span data-np-artist></span><span class="np-src">  ·  laut.fm</span></div>
+  </div>
+  <!-- same live track for the small now-playing strip on workspace 2 -->
+  <div class="np-live np2" aria-hidden="true">
+    <div class="np-title" data-np-title></div>
+    <div class="np-artist"><span data-np-artist></span><span class="np-src">  ·  laut.fm</span></div>
   </div>
   <div class="np-prog" aria-hidden="true"><i id="npFill"></i></div>
   <span class="np-time" id="npElapsed" aria-hidden="true"></span>
@@ -229,8 +238,8 @@ volBox.addEventListener("wheel", e => {
 setVol(0.8);
 
 // ---- live now-playing: refresh title/artist/progress from laut.fm (CORS-open API) ----
-const titleEl = document.getElementById("npTitle");
-const artistEl = document.getElementById("npArtist");
+const titleEls = [...document.querySelectorAll("[data-np-title]")];
+const artistEls = [...document.querySelectorAll("[data-np-artist]")];
 const fillEl = document.getElementById("npFill");
 const elapsedEl = document.getElementById("npElapsed");
 const totalEl = document.getElementById("npTotal");
@@ -261,8 +270,8 @@ async function syncLive(){
     const st = Date.parse(d.started_at), en = Date.parse(d.ends_at);
     if (!(en > st)) return;
     sStart = st; sEnd = en;
-    titleEl.textContent = t;
-    artistEl.textContent = a;
+    titleEls.forEach(el => { el.textContent = t; });
+    artistEls.forEach(el => { el.textContent = a; });
     desktop.classList.add("live");
     tickLive();
   } catch (e) {
