@@ -40,7 +40,7 @@
   .ws:active{background:rgba(203,166,247,.40)}
   .ws:focus-visible{outline:2px solid #cba6f7; outline-offset:2px}
 
-  /* project cards are clickable only on workspace 3 */
+  /* clickable zones: contact line (ws 1) and project cards (ws 3) */
   .link{position:absolute; display:none; border-radius:14px; transition:box-shadow .15s, background .15s}
   .link.show{display:block}
   .link:hover{box-shadow:inset 0 0 0 2px rgba(137,180,250,.65); background:rgba(137,180,250,.06)}
@@ -59,9 +59,16 @@
   <button class="ws" type="button" data-ws="2" aria-label="Workspace 2 — tech stack" title="2 · tech stack"></button>
   <button class="ws" type="button" data-ws="3" aria-label="Workspace 3 — projects" title="3 · projects"></button>
 
-  <a class="link" id="hotEduCore" href="https://github.com/manmoymondal/EduCore" target="_blank" rel="noopener"
+  <!-- contact line on workspace 1: github + email -->
+  <a class="link" data-ws="1" id="hotGithub" href="https://github.com/manmoymondal" target="_blank" rel="noopener"
+     style="left:3.7%; top:79.85%; width:14.7%; height:2.6%; border-radius:7px" aria-label="Open github.com/manmoymondal" title="github.com/manmoymondal ↗"></a>
+  <a class="link" data-ws="1" id="hotEmail" href="mailto:monmoymondal46@gmail.com"
+     style="left:20.8%; top:79.85%; width:15.4%; height:2.6%; border-radius:7px" aria-label="Email monmoymondal46@gmail.com" title="monmoymondal46@gmail.com"></a>
+
+  <!-- project cards on workspace 3 -->
+  <a class="link" data-ws="3" id="hotEduCore" href="https://github.com/manmoymondal/EduCore" target="_blank" rel="noopener"
      style="left:40.2%; top:9.538%; width:58.4%; height:39.385%" aria-label="Open EduCore on GitHub" title="Open EduCore on GitHub ↗"></a>
-  <a class="link" id="hotDevTinder" href="https://github.com/manmoymondal/DevTinder" target="_blank" rel="noopener"
+  <a class="link" data-ws="3" id="hotDevTinder" href="https://github.com/manmoymondal/DevTinder" target="_blank" rel="noopener"
      style="left:40.2%; top:50.462%; width:28.7%; height:36.615%" aria-label="Open DevTinder on GitHub" title="Open DevTinder on GitHub ↗"></a>
 </main>
 <script>
@@ -79,7 +86,7 @@ let current = "1", timer = null;
 function show(ws){
   current = ["1", "2", "3"].includes(String(ws)) ? String(ws) : "1";
   shots.forEach(el => el.classList.toggle("on", el.dataset.ws === current));
-  links.forEach(a => a.classList.toggle("show", current === "3"));
+  links.forEach(a => a.classList.toggle("show", a.dataset.ws === current));
   document.title = "manmoymondal — workspace " + current + " / 3";
 }
 function stopAuto(){ if (timer) { clearInterval(timer); timer = null; } }
