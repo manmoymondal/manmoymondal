@@ -3,235 +3,99 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hyprland Rice — interactive desktop · manmoymondal</title>
+<title>manmoymondal — Hyprland desktop</title>
 <style>
-  :root{
-    --bg:#0b0b14; --panel:#12121f; --panel2:#18182a; --line:#2a2a42; --line2:#3a3a58;
-    --text:#e6e9f5; --muted:#9aa0be; --dim:#6f7596; --mauve:#cba6f7; --pink:#f5c2e7;
-    --blue:#89b4fa; --green:#a6e3a1; --yellow:#f9e2af; --peach:#fab387; --red:#f38ba8;
-    --mono:'JetBrains Mono','Fira Code',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    --sans:'Inter','Segoe UI',-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;
-  }
+  :root{color-scheme:dark}
   *{box-sizing:border-box}
-  html,body{margin:0}
+  html,body{height:100%}
   body{
-    min-height:100vh; color:var(--text); font-family:var(--sans); line-height:1.5;
+    margin:0; min-height:100vh; min-height:100dvh; display:grid; place-items:center;
+    padding:clamp(8px,2.5vw,28px);
     background:
-      radial-gradient(900px 420px at 10% -8%, rgba(203,166,247,.17), transparent 62%),
-      radial-gradient(900px 420px at 95% -6%, rgba(137,180,250,.13), transparent 62%),
-      var(--bg);
-    -webkit-font-smoothing:antialiased;
+      radial-gradient(900px 480px at 12% -10%, rgba(203,166,247,.20), transparent 62%),
+      radial-gradient(900px 480px at 92% -8%, rgba(137,180,250,.16), transparent 62%),
+      radial-gradient(700px 420px at 85% 110%, rgba(245,194,231,.10), transparent 62%),
+      #0b0b14;
+    font-family:'JetBrains Mono','Fira Code',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   }
-  .wrap{max-width:1080px; margin:0 auto; padding:32px 20px 54px}
-  header.top{display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:18px}
-  .eyebrow{font:600 11px/1 var(--mono); letter-spacing:.18em; color:var(--mauve); text-transform:uppercase; margin-bottom:10px}
-  h1{margin:0; font-size:clamp(24px,3.4vw,34px); letter-spacing:-.02em; line-height:1.1}
-  h1 span{background:linear-gradient(90deg,#f5c2e7,#cba6f7,#89b4fa,#89dceb); -webkit-background-clip:text; background-clip:text; color:transparent}
-  .sub{margin:9px 0 0; color:var(--muted); font-size:14.5px; max-width:700px}
-  .back{font:600 12px/1 var(--mono); color:var(--muted); text-decoration:none; border:1px solid var(--line); padding:9px 13px; border-radius:999px; background:rgba(18,18,31,.75); white-space:nowrap}
-  .back:hover{color:var(--text); border-color:var(--line2)}
-
-  .controls{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:0 0 14px}
-  .seg{display:inline-flex; gap:4px; background:var(--panel); border:1px solid var(--line); padding:4px; border-radius:13px}
-  .seg button{
-    appearance:none; border:1px solid transparent; background:transparent; color:var(--muted); cursor:pointer;
-    font:600 13px/1 var(--sans); padding:9px 14px 9px 10px; border-radius:9px;
-    display:inline-flex; align-items:center; gap:8px; transition:background .16s, color .16s, border-color .16s;
+  .desktop{
+    position:relative; width:100%; max-width:1000px; aspect-ratio:1000/650;
+    border-radius:22px; overflow:hidden; background:#0b0b14;
+    box-shadow:0 0 0 1px rgba(255,255,255,.06), 0 30px 80px -30px rgba(0,0,0,.9), 0 0 120px -40px rgba(203,166,247,.35);
+    user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent;
   }
-  .seg button .n{font:700 10.5px/1 var(--mono); padding:4px 6px; border-radius:6px; background:#0b0b14; color:var(--dim); border:1px solid var(--line)}
-  .seg button:hover{color:var(--text)}
-  .seg button[aria-pressed="true"]{background:var(--panel2); color:var(--text); border-color:rgba(203,166,247,.55); box-shadow:0 0 0 1px rgba(203,166,247,.25) inset}
-  .seg button[aria-pressed="true"] .n{background:var(--mauve); color:#11111b; border-color:transparent}
-  .autobtn{
-    appearance:none; cursor:pointer; font:600 11.5px/1 var(--mono); color:var(--dim); background:var(--panel);
-    border:1px solid var(--line); border-radius:12px; padding:10px 12px; display:inline-flex; align-items:center; gap:7px;
-    transition:color .16s, border-color .16s, background .16s;
-  }
-  .autobtn:hover{color:var(--text); border-color:var(--line2)}
-  .autobtn[aria-pressed="true"]{color:var(--mauve); border-color:rgba(203,166,247,.5); background:rgba(203,166,247,.09)}
-  .autobtn .ring{display:inline-block; font-size:13px; line-height:1}
-  .autobtn[aria-pressed="true"] .ring{animation:spin 6s linear infinite}
-  @keyframes spin{to{transform:rotate(360deg)}}
-  .hint{font:500 12px/1.5 var(--mono); color:var(--dim); display:flex; align-items:center; gap:7px}
-  .hint b{color:var(--mauve); font-weight:600}
-  .hint kbd{font:600 10.5px/1 var(--mono); border:1px solid var(--line); border-bottom-width:2px; border-radius:5px; padding:3px 6px; background:var(--panel); color:var(--muted)}
-
-  .screen-wrap{position:relative; max-width:1000px; margin:0 auto}
-  .screen{
-    position:relative; width:100%; aspect-ratio:1000/650; border-radius:22px; overflow:hidden;
-    background:#0b0b14; box-shadow:0 34px 90px -34px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.05);
-  }
-  .screen::after{content:""; position:absolute; inset:auto 6% -18px 6%; height:36px; z-index:-1; border-radius:50%;
-    background:linear-gradient(90deg,#f5c2e7,#cba6f7,#89b4fa,#89dceb); filter:blur(42px); opacity:.28; pointer-events:none}
-  .shot{position:absolute; inset:0; width:100%; height:100%; display:block; opacity:0; visibility:hidden; pointer-events:none; user-select:none}
+  .shot{position:absolute; inset:0; width:100%; height:100%; display:block; opacity:0; visibility:hidden; pointer-events:none}
   .shot.on{opacity:1; visibility:visible}
-  .hot{
-    position:absolute; appearance:none; -webkit-appearance:none; background:transparent; border:0; padding:0; margin:0;
-    cursor:pointer; border-radius:8px; color:transparent; font-size:0; transition:background .15s, box-shadow .15s;
-  }
-  .hot:focus-visible{outline:2px solid var(--mauve); outline-offset:2px}
-  .hot.ws{top:2.8%; height:4.3%; width:3.0%}
-  .hot.ws:hover{background:rgba(203,166,247,.28); box-shadow:0 0 0 1px rgba(203,166,247,.55)}
-  .hot.link{border-radius:14px; display:none}
-  .hot.link.show{display:block}
-  .hot.link:hover{box-shadow:inset 0 0 0 2px rgba(137,180,250,.7); background:rgba(137,180,250,.06)}
 
-  .info{display:grid; grid-template-columns:1.35fr 1fr; gap:14px; margin-top:18px}
-  .box{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px 20px}
-  .box h2{margin:0 0 8px; font-size:18px; letter-spacing:-.01em; display:flex; align-items:center; gap:9px; flex-wrap:wrap}
-  .box h2 .tag{font:600 10.5px/1 var(--mono); color:var(--mauve); border:1px solid rgba(203,166,247,.4); background:rgba(203,166,247,.1); padding:5px 8px; border-radius:999px}
-  .box p{margin:0; color:var(--muted); font-size:13.8px}
-  .box p b{color:var(--text); font-weight:600}
-  .box .k{font:700 10.5px/1 var(--mono); letter-spacing:.15em; color:var(--dim); text-transform:uppercase; margin-bottom:9px}
-  .box code{font-family:var(--mono); font-size:12.3px; color:#d7dcf5; background:#0b0b14; border:1px solid var(--line); padding:1px 5px; border-radius:5px}
-  .statusline{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px}
-  .pill{font:600 10.5px/1 var(--mono); padding:6px 9px; border-radius:999px; border:1px solid var(--line); background:#0b0b14; color:var(--muted)}
-  .pill.g{color:var(--green); border-color:rgba(166,227,161,.3)}
-  .pill.m{color:var(--mauve); border-color:rgba(203,166,247,.35)}
-  .pill.b{color:var(--blue); border-color:rgba(137,180,250,.35)}
-  .foot{margin-top:16px; color:var(--dim); font:500 11.5px/1.6 var(--mono); text-align:center}
-  .foot a{color:var(--muted)}
-  @media (max-width:760px){
-    .info{grid-template-columns:1fr}
-    .hint{display:none}
-    header.top{align-items:flex-start; flex-direction:column}
-    .seg button{padding:8px 11px 8px 8px; font-size:12.5px}
+  /* invisible click zones over the waybar "1 · 2 · 3" pills (SVG coords: x=60/90/120, y=20, 26×24 on 1000×650) */
+  .ws{
+    position:absolute; top:2.6%; height:4.6%; width:3.2%;
+    appearance:none; -webkit-appearance:none; background:transparent; border:0; padding:0; margin:0;
+    border-radius:8px; cursor:pointer; transition:background .15s, box-shadow .15s;
   }
-  @media (prefers-reduced-motion: reduce){
-    *{transition:none!important; animation:none!important}
-  }
+  .ws[data-ws="1"]{left:5.7%}
+  .ws[data-ws="2"]{left:8.7%}
+  .ws[data-ws="3"]{left:11.7%}
+  .ws:hover{background:rgba(203,166,247,.26); box-shadow:0 0 0 1px rgba(203,166,247,.55)}
+  .ws:active{background:rgba(203,166,247,.40)}
+  .ws:focus-visible{outline:2px solid #cba6f7; outline-offset:2px}
+
+  /* project cards are clickable only on workspace 3 */
+  .link{position:absolute; display:none; border-radius:14px; transition:box-shadow .15s, background .15s}
+  .link.show{display:block}
+  .link:hover{box-shadow:inset 0 0 0 2px rgba(137,180,250,.65); background:rgba(137,180,250,.06)}
+  .link:focus-visible{outline:2px solid #89b4fa; outline-offset:2px}
+
+  @media (prefers-reduced-motion: reduce){*{transition:none!important; animation:none!important}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div>
-      <div class="eyebrow">Hyprland rice · interactive desktop</div>
-      <h1>Three workspaces. <span>One click away.</span></h1>
-      <p class="sub">Click <b>1 · 2 · 3</b> in the waybar — or use the buttons below — to switch between the profile interface, the tech stack and projects. Workspace 3 has real links to your repos.</p>
-    </div>
-    <a class="back" href="https://github.com/manmoymondal">← github profile</a>
-  </header>
+<main class="desktop" id="desktop" aria-label="Hyprland desktop — click 1, 2 or 3 in the waybar to switch workspaces">
+  <img class="shot on" data-ws="1" src="images/desktop-1.svg" width="1000" height="650" alt="Workspace 1 — interface: portrait, fastfetch, cava now playing">
+  <img class="shot" data-ws="2" src="images/desktop-2.svg" width="1000" height="650" alt="Workspace 2 — tech stack: stack.toml, languages, frontend, tools">
+  <img class="shot" data-ws="3" src="images/desktop-3.svg" width="1000" height="650" alt="Workspace 3 — projects: EduCore, MergeMates / DevTinder, TgFileToLinkBot">
 
-  <div class="controls">
-    <div class="seg" role="group" aria-label="Workspace">
-      <button type="button" data-ws="1" aria-pressed="true"><span class="n">1</span>interface</button>
-      <button type="button" data-ws="2" aria-pressed="false"><span class="n">2</span>tech stack</button>
-      <button type="button" data-ws="3" aria-pressed="false"><span class="n">3</span>projects</button>
-    </div>
-    <button type="button" class="autobtn" id="autoBtn" aria-pressed="false" title="Auto-advance workspaces every 6 seconds. Picking a workspace manually pauses it."><span class="ring">⟳</span><span id="autoLabel">auto-rotate</span></button>
-    <div class="hint">click <b>1 2 3</b> in the waybar or use keys <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> / <kbd>←</kbd> <kbd>→</kbd> &nbsp;·&nbsp; manual pick pauses auto-rotate</div>
-  </div>
+  <button class="ws" type="button" data-ws="1" aria-label="Workspace 1 — interface" title="1 · interface"></button>
+  <button class="ws" type="button" data-ws="2" aria-label="Workspace 2 — tech stack" title="2 · tech stack"></button>
+  <button class="ws" type="button" data-ws="3" aria-label="Workspace 3 — projects" title="3 · projects"></button>
 
-  <div class="screen-wrap">
-    <div class="screen" id="screen">
-      <img class="shot on" data-ws="1" src="images/desktop-1.svg" width="1000" height="650" alt="Workspace 1 — interface: ASCII portrait, fastfetch with profile and system info, cava now-playing">
-      <img class="shot" data-ws="2" src="images/desktop-2.svg" width="1000" height="650" alt="Workspace 2 — tech stack: stack.toml in nvim, grouped language / frontend / tools pills, now tile">
-      <img class="shot" data-ws="3" src="images/desktop-3.svg" width="1000" height="650" alt="Workspace 3 — projects: gh repo list, featured EduCore, DevTinder / MergeMates and TgFileToLinkBot">
-
-      <!-- waybar workspace hotspots (match SVG coords: x=60/90/120, y=20, w=26, h=24 on 1000x650) -->
-      <button class="hot ws" data-ws="1" style="left:5.8%" aria-label="Open workspace 1 — interface" title="Workspace 1 · interface"></button>
-      <button class="hot ws" data-ws="2" style="left:8.8%" aria-label="Open workspace 2 — tech stack" title="Workspace 2 · tech stack"></button>
-      <button class="hot ws" data-ws="3" style="left:11.8%" aria-label="Open workspace 3 — projects" title="Workspace 3 · projects"></button>
-
-      <!-- project hotspots (workspace 3 only) -->
-      <a class="hot link" id="hotEduCore" href="https://github.com/manmoymondal/EduCore" target="_blank" rel="noopener"
-         style="left:40.2%; top:9.538%; width:58.4%; height:39.385%" aria-label="Open EduCore on GitHub" title="Open EduCore on GitHub ↗"></a>
-      <a class="hot link" id="hotDevTinder" href="https://github.com/manmoymondal/DevTinder" target="_blank" rel="noopener"
-         style="left:40.2%; top:50.462%; width:28.7%; height:36.615%" aria-label="Open DevTinder on GitHub" title="Open DevTinder on GitHub ↗"></a>
-    </div>
-  </div>
-
-  <section class="info">
-    <div class="box">
-      <h2><span id="wsTitle"></span> <span class="tag" id="wsTag"></span></h2>
-      <p id="wsDesc"></p>
-      <div class="statusline" id="wsPills"></div>
-    </div>
-    <div class="box">
-      <div class="k">How clicks work on GitHub</div>
-      <p>On the GitHub profile, README images load as <code>&lt;img&gt;</code>, so SVG clicks and JS can't run there. The card <code>images/desktop.svg</code> <b>auto-cycles</b> 1 → 2 → 3 every 6s with pure CSS, and the README adds collapsible <code>&lt;details&gt;</code> workspace tabs with the static <code>desktop-1/2/3.svg</code> cards. This page is the live desktop: real clickable tabs, idle auto-rotate (paused as soon as you pick a workspace), and clickable project cards on workspace 3.</p>
-    </div>
-  </section>
-
-  <div class="foot">interactive desktop · images/desktop-1.svg · desktop-2.svg · desktop-3.svg · desktop.svg (auto-cycle) · <a href="https://github.com/manmoymondal/manmoymondal">manmoymondal/manmoymondal</a></div>
-</div>
-
+  <a class="link" id="hotEduCore" href="https://github.com/manmoymondal/EduCore" target="_blank" rel="noopener"
+     style="left:40.2%; top:9.538%; width:58.4%; height:39.385%" aria-label="Open EduCore on GitHub" title="Open EduCore on GitHub ↗"></a>
+  <a class="link" id="hotDevTinder" href="https://github.com/manmoymondal/DevTinder" target="_blank" rel="noopener"
+     style="left:40.2%; top:50.462%; width:28.7%; height:36.615%" aria-label="Open DevTinder on GitHub" title="Open DevTinder on GitHub ↗"></a>
+</main>
 <script>
-const META = {
-  "1": {
-    title: "Workspace 1 — interface", tag: "profile · fastfetch",
-    desc: "The classic card in Hyprland clothing: <b>portrait.ascii</b> in kitty, <b>fastfetch</b> with role / location / focus, stack, contact and stat chips (83 contributions · 1 day · 10 repos) alongside a SYSTEM column, and <b>cava</b> driving the now-playing tile.",
-    pills: ["portrait.ascii", "fastfetch", "cava · now playing", "83 contributions", "1 day streak", "10 repos"],
-    pillClasses: ["m", "b", "m", "g", "g", "b"]
-  },
-  "2": {
-    title: "Workspace 2 — tech stack", tag: "stack.toml · pills",
-    desc: "<b>stack.toml</b> open in nvim — identity, languages, frontend, tools and now — next to a grouped stack view: Rust, TypeScript, Python, C++ · React, HTML, CSS · Linux, Git, Cloudflare. The <b>now</b> tile keeps building / exploring and a mini cava strip.",
-    pills: ["Rust", "TypeScript", "Python", "C++", "React · HTML · CSS", "Linux · Git · Cloudflare"],
-    pillClasses: ["", "b", "", "m", "b", "g"]
-  },
-  "3": {
-    title: "Workspace 3 — projects", tag: "gh repo list · links",
-    desc: "<b>gh repo list --limit 10</b> on the left with all public repos, <b>EduCore</b> featured on the right (Express · Prisma · PostgreSQL), and <b>MergeMates / DevTinder</b> + <b>TgFileToLinkBot</b> below. Click EduCore or DevTinder in the desktop to open the repo on GitHub ↗",
-    pills: ["10 public repos", "9 original", "5 languages", "click cards to open ↗"],
-    pillClasses: ["b", "m", "", "g"]
-  }
-};
-
 const shots = [...document.querySelectorAll(".shot")];
-const seg = [...document.querySelectorAll(".seg button")];
-const wsHots = [...document.querySelectorAll(".hot.ws")];
-const links = [document.getElementById("hotEduCore"), document.getElementById("hotDevTinder")];
-const autoBtn = document.getElementById("autoBtn");
-const autoLabel = document.getElementById("autoLabel");
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let current = "1";
-let autoOn = false;
-let timer = null;
+const wss = [...document.querySelectorAll(".ws")];
+const links = [...document.querySelectorAll(".link")];
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let current = "1", timer = null;
 
-function setWs(ws, opts = {}){
-  const { push = true, fromAuto = false } = opts;
-  current = String(ws);
-  if (!META[current]) current = "1";
+function show(ws){
+  current = ["1", "2", "3"].includes(String(ws)) ? String(ws) : "1";
   shots.forEach(el => el.classList.toggle("on", el.dataset.ws === current));
-  seg.forEach(b => b.setAttribute("aria-pressed", b.dataset.ws === current ? "true" : "false"));
-  wsHots.forEach(b => b.setAttribute("aria-pressed", b.dataset.ws === current ? "true" : "false"));
   links.forEach(a => a.classList.toggle("show", current === "3"));
-  const m = META[current];
-  document.getElementById("wsTitle").textContent = m.title;
-  document.getElementById("wsTag").textContent = m.tag;
-  document.getElementById("wsDesc").innerHTML = m.desc;
-  document.getElementById("wsPills").innerHTML = m.pills.map((p, i) => '<span class="pill ' + (m.pillClasses[i] || "") + '">' + p + "</span>").join("");
-  if (!fromAuto && autoOn) setAuto(false);  // choosing a workspace manually pauses auto-rotate
-  if (push) history.replaceState(null, "", "#" + current);
+  document.title = "manmoymondal — workspace " + current + " / 3";
+}
+function stopAuto(){ if (timer) { clearInterval(timer); timer = null; } }
+function startAuto(){
+  stopAuto();
+  if (reduced) return;
+  timer = setInterval(() => show(current === "3" ? "1" : String(+current + 1)), 6000);
 }
 
-function setAuto(on){
-  autoOn = !!on && !reducedMotion;
-  autoBtn.setAttribute("aria-pressed", autoOn ? "true" : "false");
-  autoLabel.textContent = autoOn ? "auto-rotate · 6s" : (reducedMotion ? "auto-rotate off" : "auto-rotate");
-  clearInterval(timer);
-  timer = null;
-  if (autoOn) {
-    timer = setInterval(() => setWs(current === "3" ? "1" : String(+current + 1), { push: false, fromAuto: true }), 6000);
-  }
-}
-
-seg.forEach(b => b.addEventListener("click", () => setWs(b.dataset.ws)));
-wsHots.forEach(b => b.addEventListener("click", () => setWs(b.dataset.ws)));
-autoBtn.addEventListener("click", () => setAuto(!autoOn));
-
+// click 1 / 2 / 3 in the waybar → switch window, pause auto-rotate
+wss.forEach(b => b.addEventListener("click", () => { show(b.dataset.ws); stopAuto(); }));
 addEventListener("keydown", e => {
-  if (e.key === "1" || e.key === "2" || e.key === "3") setWs(e.key);
-  if (e.key === "ArrowRight") setWs(current === "3" ? "1" : String(+current + 1));
-  if (e.key === "ArrowLeft") setWs(current === "1" ? "3" : String(+current - 1));
+  if (e.key === "1" || e.key === "2" || e.key === "3") { show(e.key); stopAuto(); }
+  else if (e.key === "ArrowRight") { show(current === "3" ? "1" : String(+current + 1)); stopAuto(); }
+  else if (e.key === "ArrowLeft") { show(current === "1" ? "3" : String(+current - 1)); stopAuto(); }
 });
 
 const initial = location.hash.replace("#", "");
-const deepLinked = !!META[initial];
-setWs(deepLinked ? initial : "1", { push: false, fromAuto: true });
-setAuto(!deepLinked);
+const deep = ["1", "2", "3"].includes(initial);
+show(deep ? initial : "1");
+if (!deep) startAuto();
 </script>
 </body>
 </html>
