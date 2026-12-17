@@ -23,6 +23,7 @@
     border-radius:22px; overflow:hidden; background:#0b0b14;
     box-shadow:0 0 0 1px rgba(255,255,255,.06), 0 30px 80px -30px rgba(0,0,0,.9), 0 0 120px -40px rgba(203,166,247,.35);
     user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent;
+    container-type:inline-size;
   }
   .shot{position:absolute; inset:0; width:100%; height:100%; display:block; opacity:0; visibility:hidden; pointer-events:none}
   .shot.on{opacity:1; visibility:visible}
@@ -46,6 +47,44 @@
   .link:hover{box-shadow:inset 0 0 0 2px rgba(137,180,250,.65); background:rgba(137,180,250,.06)}
   .link:focus-visible{outline:2px solid #89b4fa; outline-offset:2px}
 
+  /* now-playing row on workspace 1 is clickable: play / pause the lofi radio stream */
+  .play{
+    position:absolute; left:42.2%; top:63.3%; width:50%; height:8.4%;
+    display:none; appearance:none; -webkit-appearance:none; background:transparent; border:0; padding:0; margin:0;
+    border-radius:13px; cursor:pointer; transition:background .15s, box-shadow .15s;
+  }
+  .desktop[data-ws="1"] .play{display:block}
+  .play:hover{background:rgba(245,194,231,.07); box-shadow:inset 0 0 0 1px rgba(245,194,231,.45)}
+  .play:focus-visible{outline:2px solid #f5c2e7; outline-offset:2px}
+  .play .badge{
+    position:absolute; left:3.9cqw; top:5.2cqw; width:2.6cqw; height:2.6cqw; border-radius:50%;
+    background:#11111b; border:.16cqw solid #f5c2e7; color:#f5c2e7;
+    display:grid; place-items:center; font-size:1.05cqw; line-height:1;
+    box-shadow:0 .3cqw .8cqw rgba(0,0,0,.55); transition:background .15s, color .15s, transform .15s;
+  }
+  .play .badge::before{content:"▶"; margin-left:.14cqw}
+  .play:hover .badge{transform:scale(1.08)}
+  .play.playing .badge{background:#f5c2e7; color:#11111b}
+  .play.playing .badge::before{content:"❚❚"; margin-left:0; letter-spacing:-.06em}
+
+  /* live now-playing text + progress painted over the baked SVG (only workspace 1, only when the API answers) */
+  .np-live{
+    position:absolute; left:48.5%; top:63.9%; width:41%; height:7.4%;
+    display:none; flex-direction:column; justify-content:center; gap:.42cqw;
+    background:#181825; border-radius:2px; pointer-events:none;
+  }
+  .desktop.live[data-ws="1"] .np-live{display:flex}
+  .np-title{font-size:1.75cqw; font-weight:700; color:#cdd6f4; line-height:1.05; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .np-artist{font-size:1.06cqw; color:#a6adc8; line-height:1.05; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .np-artist .np-src{color:#7f849c}
+  .np-prog{position:absolute; left:42.4%; top:82.95%; width:53.8%; height:.3cqw; border-radius:1px; background:#313244; display:none; pointer-events:none}
+  .desktop.live[data-ws="1"] .np-prog{display:block}
+  .np-prog i{display:block; height:100%; width:0%; background:#f5c2e7; border-radius:1px; transition:width 1s linear}
+  .np-time{position:absolute; top:84.15%; font-size:.9cqw; line-height:1; color:#585b70; display:none; pointer-events:none}
+  .desktop.live[data-ws="1"] .np-time{display:block}
+  #npElapsed{left:42.4%}
+  #npTotal{left:auto; right:3.8%}
+
   @media (prefers-reduced-motion: reduce){*{transition:none!important; animation:none!important}}
 </style>
 </head>
@@ -58,6 +97,19 @@
   <button class="ws" type="button" data-ws="1" aria-label="Workspace 1 — interface" title="1 · interface"></button>
   <button class="ws" type="button" data-ws="2" aria-label="Workspace 2 — tech stack" title="2 · tech stack"></button>
   <button class="ws" type="button" data-ws="3" aria-label="Workspace 3 — projects" title="3 · projects"></button>
+
+  <!-- now playing on workspace 1: click the album art / song row to play or pause the live lofi radio stream -->
+  <button class="play" id="playBtn" type="button" aria-label="Play lofi radio" aria-pressed="false" title="Play / pause lofi radio">
+    <span class="badge" aria-hidden="true"></span>
+  </button>
+  <div class="np-live" aria-hidden="true">
+    <div class="np-title" id="npTitle"></div>
+    <div class="np-artist"><span id="npArtist"></span><span class="np-src">  ·  laut.fm</span></div>
+  </div>
+  <div class="np-prog" aria-hidden="true"><i id="npFill"></i></div>
+  <span class="np-time" id="npElapsed" aria-hidden="true"></span>
+  <span class="np-time" id="npTotal" aria-hidden="true"></span>
+  <audio id="radio" preload="none" src="https://lofi.stream.laut.fm/lofi"></audio>
 
   <!-- contact line on workspace 1: github + email -->
   <a class="link" data-ws="1" id="hotGithub" href="https://github.com/manmoymondal" target="_blank" rel="noopener"
@@ -72,6 +124,7 @@
      style="left:40.2%; top:50.462%; width:28.7%; height:36.615%" aria-label="Open DevTinder on GitHub" title="Open DevTinder on GitHub ↗"></a>
 </main>
 <script>
+const desktop = document.getElementById("desktop");
 const shots = [...document.querySelectorAll(".shot")];
 // bust the GitHub Pages 10-minute image cache so the desktop always shows the latest generated cards
 shots.forEach(el => {
@@ -85,6 +138,7 @@ let current = "1", timer = null;
 
 function show(ws){
   current = ["1", "2", "3"].includes(String(ws)) ? String(ws) : "1";
+  desktop.dataset.ws = current;
   shots.forEach(el => el.classList.toggle("on", el.dataset.ws === current));
   links.forEach(a => a.classList.toggle("show", a.dataset.ws === current));
   document.title = "manmoymondal — workspace " + current + " / 3";
@@ -103,6 +157,77 @@ addEventListener("keydown", e => {
   else if (e.key === "ArrowRight") { show(current === "3" ? "1" : String(+current + 1)); stopAuto(); }
   else if (e.key === "ArrowLeft") { show(current === "1" ? "3" : String(+current - 1)); stopAuto(); }
 });
+
+// ---- lofi radio: click the now-playing row (workspace 1) to listen to the same stream ----
+const radio = document.getElementById("radio");
+const playBtn = document.getElementById("playBtn");
+radio.volume = 0.8;
+playBtn.addEventListener("click", async () => {
+  stopAuto();
+  if (radio.paused) {
+    try { await radio.play(); } catch (e) { /* stream unreachable / blocked */ }
+  } else {
+    radio.pause();
+  }
+});
+radio.addEventListener("play", () => {
+  playBtn.classList.add("playing");
+  playBtn.setAttribute("aria-pressed", "true");
+  playBtn.setAttribute("aria-label", "Pause lofi radio");
+  syncLive();
+});
+radio.addEventListener("pause", () => {
+  playBtn.classList.remove("playing");
+  playBtn.setAttribute("aria-pressed", "false");
+  playBtn.setAttribute("aria-label", "Play lofi radio");
+});
+
+// ---- live now-playing: refresh title/artist/progress from laut.fm (CORS-open API) ----
+const titleEl = document.getElementById("npTitle");
+const artistEl = document.getElementById("npArtist");
+const fillEl = document.getElementById("npFill");
+const elapsedEl = document.getElementById("npElapsed");
+const totalEl = document.getElementById("npTotal");
+let sStart = 0, sEnd = 0;
+const fmtT = sec => {
+  sec = Math.max(0, Math.floor(sec));
+  return String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
+};
+function tickLive(){
+  if (!(sEnd > sStart)) return;
+  const total = (sEnd - sStart) / 1000;
+  const el = Math.min(total, Math.max(0, (Date.now() - sStart) / 1000));
+  fillEl.style.width = (el / total * 100).toFixed(2) + "%";
+  elapsedEl.textContent = fmtT(el);
+  totalEl.textContent = fmtT(total);
+}
+let liveBusy = false;
+async function syncLive(){
+  if (liveBusy) return;
+  liveBusy = true;
+  try {
+    const r = await fetch("https://api.laut.fm/station/lofi/current_song", {cache: "no-store"});
+    if (!r.ok) return;
+    const d = await r.json();
+    const t = String(d.title || "").trim();
+    if (!t) return;
+    const a = String((d.artist || {}).name || "").trim() || "laut.fm/lofi";
+    const st = Date.parse(d.started_at), en = Date.parse(d.ends_at);
+    if (!(en > st)) return;
+    sStart = st; sEnd = en;
+    titleEl.textContent = t;
+    artistEl.textContent = a;
+    desktop.classList.add("live");
+    tickLive();
+  } catch (e) {
+    /* offline or API changed — the baked SVG song stays visible */
+  } finally {
+    liveBusy = false;
+  }
+}
+syncLive();
+setInterval(tickLive, 1000);
+setInterval(syncLive, 15000);
 
 const initial = location.hash.replace("#", "");
 const deep = ["1", "2", "3"].includes(initial);
