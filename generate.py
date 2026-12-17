@@ -151,6 +151,42 @@ def fetch_repos():
         return None
 
 
+def clip(s, n):
+    """Single-line trim with an ellipsis, so long song titles never overflow a tile."""
+    s = " ".join(str(s).split())
+    return s if len(s) <= n else s[: n - 1].rstrip() + "…"
+
+
+def now_playing(station="lofi", timeout=8):
+    """Current track on laut.fm, so the cava tile shows a real song; baked fallback offline."""
+    fallback = {"title": TRACK, "artist": "beats to relax / study to",
+                "elapsed": "01:24", "total": "03:00", "frac": 0.47}
+    try:
+        req = urllib.request.Request(
+            f"https://api.laut.fm/station/{station}/current_song",
+            headers={"User-Agent": f"{USER}-profile-card"},
+        )
+        d = json.load(urllib.request.urlopen(req, timeout=timeout))
+        title = (d.get("title") or "").strip()
+        if not title:
+            raise RuntimeError("no title")
+        artist = ((d.get("artist") or {}).get("name") or "").strip()
+        start = datetime.fromisoformat(d["started_at"])
+        end = datetime.fromisoformat(d["ends_at"])
+        total = max(1, int((end - start).total_seconds()))
+        elapsed = min(total, max(0, int((datetime.now(start.tzinfo) - start).total_seconds())))
+        return {
+            "title": title,
+            "artist": artist or "laut.fm/lofi",
+            "elapsed": f"{elapsed // 60:02d}:{elapsed % 60:02d}",
+            "total": f"{total // 60:02d}:{total % 60:02d}",
+            "frac": elapsed / total,
+        }
+    except Exception as e:
+        print("now-playing fallback:", e)
+        return fallback
+
+
 def ascii_art(cols=50, rows=27):
     """50x27 ASCII portrait generated from the live GitHub avatar."""
     try:
@@ -282,6 +318,7 @@ def refresh():
 
 def build(mode="cycle"):
     c = now()
+    np = now_playing()
     date_txt, time_txt = c["clock"].split(" · ")
     W, H = 1000, 650
     rnd = random.Random(61)
@@ -423,16 +460,20 @@ def build(mode="cycle"):
     scene1 += f'<line x1="772" y1="140" x2="772" y2="338" stroke="{S0}"/>' + sys_svg
 
     scene1 += tile(402, 372, 584, 194)
-    scene1 += wtitle(402, 396, 584, "cava", "now playing · mpd", PINK)
+    scene1 += wtitle(402, 396, 584, "cava", "now playing · laut.fm", PINK)
     scene1 += f'<line x1="418" y1="406" x2="970" y2="406" stroke="{TEXT}" stroke-opacity=".07"/>'
     scene1 += (f'<rect x="424" y="414" width="50" height="50" rx="10" fill="url(#art)"/>'
                f'<text x="449" y="450" text-anchor="middle" font-size="22" font-weight="700" fill="{CRUST}">♪</text>'
-               f'<text x="488" y="436" font-size="17.5" font-weight="700" fill="{TEXT}">{esc(TRACK)}</text>'
-               f'<text x="488" y="454" font-size="10.6" fill="{SUB0}">24/7 · beats to relax / study to</text>'
+               f'<text x="488" y="436" font-size="17.5" font-weight="700" fill="{TEXT}">{esc(clip(np["title"], 38))}</text>'
+               f'<text x="488" y="454" font-size="10.6" xml:space="preserve">'
+               f'<tspan fill="{SUB0}">{esc(clip(np["artist"], 34))}</tspan>'
+               f'<tspan fill="{OVER1}">  ·  laut.fm</tspan></text>'
                f'<text x="962" y="454" text-anchor="end" font-size="9.5" fill="{OVER1}">vol 62%</text>'
-               f'<text x="424" y="554" font-size="9" fill="{S2}">01:24</text>'
-               f'<text x="962" y="554" text-anchor="end" font-size="9" fill="{S2}">03:00</text>')
-    scene1 += bars + f'<line x1="424" y1="540" x2="962" y2="540" stroke="{S0}" stroke-opacity=".7"/>'
+               f'<text x="424" y="554" font-size="9" fill="{S2}">{np["elapsed"]}</text>'
+               f'<text x="962" y="554" text-anchor="end" font-size="9" fill="{S2}">{np["total"]}</text>')
+    scene1 += bars + (f'<line x1="424" y1="540" x2="962" y2="540" stroke="{S0}" stroke-opacity=".7" stroke-width="2"/>'
+                      f'<line x1="424" y1="540" x2="{424 + np["frac"] * 538:.1f}" y2="540" stroke="{PINK}" '
+                      f'stroke-width="2" stroke-linecap="round"/>')
 
     # ================= WORKSPACE 2 — tech stack =================
     toml_lines = build_toml()
@@ -484,8 +525,8 @@ def build(mode="cycle"):
                f'<line x1="418" y1="502" x2="970" y2="502" stroke="{S0}"/>'
                f'<rect x="428" y="512" width="30" height="30" rx="7" fill="url(#art)"/>'
                f'<text x="443" y="533" text-anchor="middle" font-size="14" font-weight="700" fill="{CRUST}">♪</text>'
-               f'<text x="468" y="524" font-size="11.8" font-weight="600" fill="{TEXT}">{esc(TRACK)}</text>'
-               f'<text x="468" y="538" font-size="9" fill="{OVER1}">now playing · 24/7</text>')
+               f'<text x="468" y="524" font-size="11.8" font-weight="600" fill="{TEXT}">{esc(clip(np["title"], 28))}</text>'
+               f'<text x="468" y="538" font-size="9" fill="{OVER1}">{esc(clip(np["artist"], 26))} · laut.fm</text>')
     for i in range(24):
         h = rnd.randint(5, 24)
         scene2 += (f'<rect class="eq" x="{700 + i * 11:.1f}" y="{528 - h / 2:.1f}" width="4" height="{h}" rx="2" '
