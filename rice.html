@@ -66,6 +66,11 @@
 </main>
 <script>
 const shots = [...document.querySelectorAll(".shot")];
+// bust the GitHub Pages 10-minute image cache so the desktop always shows the latest generated cards
+shots.forEach(el => {
+  const src = el.getAttribute("src");
+  el.src = src + (src.includes("?") ? "&" : "?") + "v=" + Date.now();
+});
 const wss = [...document.querySelectorAll(".ws")];
 const links = [...document.querySelectorAll(".link")];
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
