@@ -326,12 +326,15 @@ def build(mode="cycle"):
             w,
         )
 
-    def keycap(x, y, w, label, size=8.6):
-        return (
-            f'<rect x="{x}" y="{y}" width="{w}" height="20" rx="5" fill="{S0}" stroke="{S1}"/>'
-            f'<text x="{x + w / 2}" y="{y + 13.6}" text-anchor="middle" font-size="{size}" '
-            f'font-weight="700" letter-spacing=".3" fill="{TEXT}">{label}</text>'
-        )
+    def hint(active):
+        parts = []
+        for n, label in [(1, "interface"), (2, "tech stack"), (3, "projects")]:
+            if n == active:
+                parts.append(f'<tspan font-weight="700" fill="{MAUVE}">{n}</tspan><tspan font-weight="600" fill="{TEXT}"> {label}</tspan>')
+            else:
+                parts.append(f'<tspan fill="{S2}">{n}</tspan><tspan fill="{OVER1}"> {label}</tspan>')
+        return (f'<text x="500" y="608" text-anchor="middle" font-size="10.2" letter-spacing=".6" xml:space="preserve">'
+                + f'<tspan fill="{S2}">   ·   </tspan>'.join(parts) + '</text>')
 
     def ws_overlay(n, title):
         x = 60 + (n - 1) * 30
@@ -361,20 +364,6 @@ def build(mode="cycle"):
         f'{date_txt}<tspan fill="{S1}">  ·  </tspan>'
         f'<tspan font-weight="700" fill="{TEXT}">{time_txt}</tspan></text>'
     )
-
-    # ---- keybind bar ----
-    keys = ""
-    groups = [
-        (30, "SUPER", "Q", 22, "close", 48),
-        (196, "SUPER", "R", 22, "rofi", 48),
-        (348, "SUPER", "F", 22, "fullscreen", 48),
-        (528, "SUPER", "1–3", 30, "workspaces", 48),
-    ]
-    for gx, mod, key, kw, label, mw in groups:
-        keys += keycap(gx, 590, mw, mod)
-        keys += f'<text x="{gx + mw + 8}" y="604" font-size="10" fill="{S2}">+</text>'
-        keys += keycap(gx + mw + 18, 590, kw, key)
-        keys += f'<text x="{gx + mw + 18 + kw + 9}" y="604" font-size="10.5" fill="{SUB0}">{label}</text>'
 
     # ================= WORKSPACE 1 — interface =================
     bars = ""
@@ -587,6 +576,10 @@ def build(mode="cycle"):
                f'<text x="723" y="517" font-size="9.6" fill="{GREEN}">Finished release in 0.42s</text>'
                f'<text x="723" y="532" font-size="9" fill="{OVER1}">bot online · waiting for files</text>')
 
+    scene1 += hint(1)
+    scene2 += hint(2)
+    scene3 += hint(3)
+
     # ================= assemble =================
     css = CYCLE_CSS if mode == "cycle" else STATIC_CSS
     if mode == "cycle":
@@ -630,12 +623,6 @@ def build(mode="cycle"):
   {modules}
 
   {scenes}
-
-  <!-- keybind bar -->
-  <rect x="14" y="584" width="972" height="40" rx="12" fill="#000" opacity=".35"/>
-  <rect x="14" y="580" width="972" height="40" rx="12" fill="{CRUST}" fill-opacity=".9" stroke="{S0}"/>
-  {keys}
-  <text x="966" y="604" text-anchor="end" font-size="9.4" fill="{OVER1}">hyprland · ~/.config/hypr</text>
 
   <text x="500" y="640" text-anchor="middle" font-size="9.4" letter-spacing="2.2" fill="{S2}">BUILDING THINGS FOR THE TERMINAL</text>
 </g>
