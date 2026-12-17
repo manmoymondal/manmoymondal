@@ -64,6 +64,8 @@
   }
   .play .badge::before{content:"▶"; margin-left:.14cqw}
   .play:hover .badge{transform:scale(1.08)}
+  .play:not(.playing) .badge{animation:ping 2.2s ease-in-out infinite}
+  @keyframes ping{0%,100%{box-shadow:0 .3cqw .8cqw rgba(0,0,0,.55), 0 0 0 0 rgba(245,194,231,.55)}50%{box-shadow:0 .3cqw .8cqw rgba(0,0,0,.55), 0 0 0 .7cqw rgba(245,194,231,0)}}
   .play.playing .badge{background:#f5c2e7; color:#11111b}
   .play.playing .badge::before{content:"❚❚"; margin-left:0; letter-spacing:-.06em}
 
@@ -202,7 +204,26 @@ playBtn.addEventListener("click", async () => {
     radio.pause();
   }
 });
+// ---- autoplay: start the radio when the page opens; if the browser blocks audible autoplay,
+// start on the very first click / tap / key anywhere (the play button handles itself) ----
+let autoArm = true;
+function tryAutoplay(){
+  if (!radio.paused || !autoArm) return;
+  const p = radio.play();
+  if (p && p.catch) p.catch(() => {});
+}
+const autoStart = e => {
+  if (!autoArm) return;
+  if (e && e.target && e.target.closest && e.target.closest("#playBtn")) return;
+  if (radio.paused) {
+    const p = radio.play();
+    if (p && p.catch) p.catch(() => {});
+  }
+};
+["pointerdown", "touchstart", "keydown"].forEach(ev => addEventListener(ev, autoStart, {passive: true}));
+
 radio.addEventListener("play", () => {
+  autoArm = false;
   playBtn.classList.add("playing");
   playBtn.setAttribute("aria-pressed", "true");
   playBtn.setAttribute("aria-label", "Pause lofi radio");
@@ -288,6 +309,7 @@ const initial = location.hash.replace("#", "");
 const deep = ["1", "2", "3"].includes(initial);
 show(deep ? initial : "1");
 if (!deep) startAuto();
+tryAutoplay();
 </script>
 </body>
 </html>
