@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-"""Generates images/desktop.svg for the profile README (live clock, stats, ASCII avatar)."""
-import io, os, json, random, urllib.request
-from datetime import datetime, date, timedelta
+"""Generates images/desktop.svg — Hyprland rice profile card with three workspaces.
+
+The card auto-cycles Workspace 1 (interface) → 2 (tech stack) → 3 (projects) every 6s
+using pure CSS. Live clock, GitHub contributions/streak, avatar ASCII portrait and repo
+list are refreshed on every run. Drop-in replacement for the old generate.py.
+"""
+import io, json, os, random, urllib.request
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
-from xml.sax.saxutils import escape as esc
+from xml.sax.saxutils import escape as _esc
 
 # ---------- EDIT ME ----------
 USER = "manmoymondal"
@@ -11,48 +16,148 @@ TZ = "Asia/Kolkata"
 ROLE = "Backend developer"
 LOCATION = "West Bengal, IN · onchain"
 FOCUS = "Rust, systems, bots"
-LANGS = "Rust, TypeScript, Python, C++"
-FRONTEND = "React, HTML, CSS"
-TOOLS = "Linux, Git, Cloudflare"
+LANGS = ["Rust", "TypeScript", "Python", "C++"]
+FRONTEND = ["React", "HTML", "CSS"]
+TOOLS = ["Linux", "Git", "Cloudflare"]
 BUILDING = "TgFileToLinkBot"
 EXPLORING = "system design"
-CONTACT = [  # rows with an empty value are skipped
-    ("GitHub", f"github.com/{USER}"),
-    ("Email", "monmoymondal46@gmail.com"),
-    ("X", ""),         # e.g. "@yourhandle"
-    ("LinkedIn", ""),  # e.g. "in/yourname"
-]
 TRACK = "lofi hip hop radio"
+FEATURED = "EduCore"     # repo highlighted in the gh list + featured card on workspace 3
 OUT = "images/desktop.svg"
 # -----------------------------
 
-def stats():
+# Fallbacks used if the GitHub API or avatar fetch fails.
+FALLBACK_CONTRIB, FALLBACK_STREAK = 83, 1
+FALLBACK_REPOS = [
+    ("EduCore", "JavaScript", "Dec 16", False),
+    ("manmoymondal", "Python", "Dec 15", False),
+    ("DevTinder", "JavaScript", "Dec 12", False),
+    ("DevTinder-Fronted", "JavaScript", "Dec 07", False),
+    ("Backend", "JavaScript", "Nov 05", False),
+    ("HTML---Learning", "HTML", "Aug 30", False),
+    ("cpp-stl-learning", "C++", "Aug 25", False),
+    ("os-projects", "C", "Apr 26", False),
+    ("calculator-project1", "C", "Mar 14", False),
+    ("B.Tech-NIT-Trichy-CSE-23", "—", "Mar 14", True),
+]
+FALLBACK_ART = """\
+%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%
+%@@@@@@@@@@@@@@@@%%%##%%*#%%%@@@@@@@@@@@@@@@@@@@@%
+%@@@@@@@@@@@@%++-::::..:..:===#%@@@@@@@@@@@@@@@@@%
+%@@@@@@@@@@@#=....     ..... .-==%@@@@@@@@@@@@@@@%
+%@@@@@@@@@%**:..          ... ..::+%@@@@@@@@@@@@@%
+%@@@@@@@@@@%-..               .... +%@@@@@@@@@@@@%
+%@@@@@@@%%#=:.          .     .. ...*@@@@@@@@@@@@%
+%@@@@@@@@%#=.                     . -#@@@@@@@@@@@%
+%@@@@@@@##*-.       ..   ..        . +*@@@@@@@@@@%
+%@@@@@%%#+: .       .                .*@@@@@@@@@@%
+%@@@@@%##==..         .               :+@@@@@@@@@%
+%@@@@@@@%#*-           ......           .-%@@@@@@%
+%@@@@@@@%##-:.        --.. ....       .:::%@@@@@@%
+%@@@@@@@@%*+:     ... .. ...:-.      ..:=***%@@@@%
+%@@@@@@@@%#+=:   . .:  ......-.      ...::-=*@@@@%
+%@@@@@@@@@@+--  +-: . ....::::   ..  ..::..-+%@@@%
+%@@@@@@@@@#%#*+.:.   .::..::.      .:...::.  :-+%%
+%@@@@@@@@@@@@@@#:      .    ..-==:.     .....::::-
+@@@@**+##+-:=*#+.            ::-+++-:.::::-::::-::
+*%%*:--.:.    ..                .::-=:.::.::::....
+*+:: .......                     ....::  .  ......
++-=: .::  .                      .. ..:-  ..
+-+=  .                              ...-:  ... ..
+==.                                 ...:=: ..:....
+-..                                 .. .::..
+:..                                  ....:::.
+.                                         .:....."""
+
+MONO = "'JetBrains Mono','Fira Code',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"
+
+# Runtime data (filled by refresh())
+CONTRIB, STREAK, REPOS = FALLBACK_CONTRIB, FALLBACK_STREAK, len(FALLBACK_REPOS)
+ART = FALLBACK_ART.splitlines()
+REPO_DATA = None
+
+
+def esc(s):
+    return _esc(str(s))
+
+
+def streak_label(n):
+    return f"{n} day" if n == 1 else f"{n} days"
+
+
+def now():
+    n = datetime.now(ZoneInfo(TZ))
+    return {"clock": n.strftime("%a %d %b · %H:%M"), "date": n.strftime("%d %b"), "time": n.strftime("%H:%M")}
+
+
+def art_lines(x, y0, line_h, size, fill, attrs=""):
+    """Place the 50x27 ASCII portrait. y0 is the first row's baseline."""
+    out = []
+    for i, line in enumerate(ART):
+        if not line.strip():
+            continue
+        out.append(
+            f'<text x="{x}" y="{y0 + i * line_h:.1f}" xml:space="preserve" '
+            f'font-size="{size}" fill="{fill}" {attrs}>{esc(line)}</text>'
+        )
+    return "".join(out)
+
+
+def _headers(accept="application/vnd.github+json"):
+    h = {"User-Agent": f"{USER}-profile-card", "Accept": accept}
     tok = os.environ.get("GITHUB_TOKEN")
-    if not tok: return 961, 114
+    if tok:
+        h["Authorization"] = f"Bearer {tok}"
+    return h
+
+
+def stats():
+    """(contributions last year, current streak) from GitHub GraphQL; falls back to baked values."""
+    tok = os.environ.get("GITHUB_TOKEN")
+    if not tok:
+        return FALLBACK_CONTRIB, FALLBACK_STREAK
     q = """query($l:String!){user(login:$l){contributionsCollection{contributionCalendar{
       totalContributions weeks{contributionDays{date contributionCount}}}}}}"""
     try:
         req = urllib.request.Request("https://api.github.com/graphql",
-            json.dumps({"query": q, "variables": {"l": USER}}).encode(),
-            {"Authorization": f"bearer {tok}", "Content-Type": "application/json"})
+            json.dumps({"query": q, "variables": {"l": USER}}).encode(), _headers())
         cal = json.load(urllib.request.urlopen(req, timeout=20))["data"]["user"]["contributionsCollection"]["contributionCalendar"]
         days = {d["date"]: d["contributionCount"] for w in cal["weeks"] for d in w["contributionDays"]}
-        cur = date.today()
-        if days.get(cur.isoformat(), 0) == 0: cur -= timedelta(days=1)  # today may still be empty
+        cur = datetime.now(ZoneInfo(TZ)).date()
+        if days.get(cur.isoformat(), 0) == 0:
+            cur -= timedelta(days=1)  # today may still be empty
         streak = 0
-        while days.get(cur.isoformat(), 0) > 0: streak += 1; cur -= timedelta(days=1)
+        while days.get(cur.isoformat(), 0) > 0:
+            streak += 1
+            cur -= timedelta(days=1)
         return cal["totalContributions"], streak
     except Exception as e:
-        print("stats fallback:", e); return 961, 114
+        print("stats fallback:", e)
+        return FALLBACK_CONTRIB, FALLBACK_STREAK
+
+
+def fetch_repos():
+    """Public repos, most recently updated first, via GitHub REST; falls back to baked list."""
+    try:
+        url = f"https://api.github.com/users/{USER}/repos?per_page=100&sort=updated"
+        items = json.load(urllib.request.urlopen(urllib.request.Request(url, headers=_headers()), timeout=20))
+        if not isinstance(items, list) or not items:
+            raise RuntimeError("empty repo list")
+        return items
+    except Exception as e:
+        print("repos fallback:", e)
+        return None
+
 
 def ascii_art(cols=50, rows=27):
-    from PIL import Image, ImageOps, ImageFilter
+    """50x27 ASCII portrait generated from the live GitHub avatar."""
     try:
+        from PIL import Image, ImageOps, ImageFilter
         raw = urllib.request.urlopen(f"https://github.com/{USER}.png?size=400", timeout=20).read()
         im = Image.open(io.BytesIO(raw)).convert("L")
     except Exception as e:
         print("avatar fallback:", e)
-        im = Image.radial_gradient("L").resize((400, 400)); im = ImageOps.invert(im)
+        return FALLBACK_ART.splitlines()
     im = ImageOps.autocontrast(im, cutoff=2).filter(ImageFilter.UnsharpMask(2, 120, 3))
     im = im.resize((cols, rows), Image.LANCZOS)
     ramp = " .:-=+*#%@"
@@ -61,109 +166,490 @@ def ascii_art(cols=50, rows=27):
         lines.append("".join(ramp[min(9, int((im.getpixel((x, y)) / 255) ** 1.15 * 9.99))] for x in range(cols)).rstrip())
     return lines
 
-def build():
-    now = datetime.now(ZoneInfo(TZ))
-    clock = now.strftime("%a %d %b · %H:%M")
-    contribs, streak = stats()
-    art = ascii_art()
-    W, H = 1000, 650
-    rnd = random.Random(7)
+# Catppuccin Mocha
+CRUST, MANTLE, BASE = "#11111b", "#181825", "#1e1e2e"
+S0, S1, S2 = "#313244", "#45475a", "#585b70"
+TEXT, SUB1, SUB0, OVER1 = "#cdd6f4", "#bac2de", "#a6adc8", "#7f849c"
+MAUVE, PINK, BLUE, SKY = "#cba6f7", "#f5c2e7", "#89b4fa", "#89dceb"
+GREEN, YELLOW, PEACH, RED = "#a6e3a1", "#f9e2af", "#fab387", "#f38ba8"
+TEAL, LAVENDER, ROSEWATER = "#94e2d5", "#b4befe", "#f5e0dc"
 
-    stars = "".join(
-        f'<circle class="st" cx="{rnd.randint(8,W-8)}" cy="{rnd.randint(8,380)}" r="{rnd.choice([.6,.9,1.2])}" '
-        f'fill="#fff" style="animation-delay:{rnd.random()*5:.1f}s"/>' for _ in range(45))
+STATIC_CSS = """
+.eq{transform-box:fill-box;transform-origin:center;animation:eq 1s ease-in-out infinite}
+@keyframes eq{0%,100%{transform:scaleY(.22)}50%{transform:scaleY(1.12)}}
+.cur{animation:bl 1.1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+.dot{animation:pulse 2.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+@media (prefers-reduced-motion: reduce){.eq,.cur,.dot{animation:none!important}}
+"""
 
-    # ASCII window
-    ax, ay = 24, 76
-    art_txt = "".join(
-        f'<text x="{ax+24}" y="{ay+92+i*11.2:.1f}" xml:space="preserve" fill="url(#ag)" font-size="10">{esc(l)}</text>'
-        for i, l in enumerate(art))
+CYCLE_CSS = STATIC_CSS + """
+.s1{animation:s1 18s linear infinite}
+.s2{animation:s2 18s linear infinite}
+.s3{animation:s3 18s linear infinite}
+@keyframes s1{0%,31%{opacity:1}34.4%,96%{opacity:0}100%{opacity:1}}
+@keyframes s2{0%,31%{opacity:0}34.4%,63%{opacity:1}66.4%,100%{opacity:0}}
+@keyframes s3{0%,63%{opacity:0}66.4%,96%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion: reduce){
+  .s1{opacity:1!important;animation:none!important}
+  .s2,.s3{opacity:0!important;animation:none!important}
+}
+"""
 
-    # fastfetch rows
-    rx = 404
-    rows, y = [], 150
-    def kv(k, v, col="#fdba74"):
-        nonlocal y
-        rows.append(f'<text x="{rx+28}" y="{y}" fill="{col}">{k}</text>'
-                    f'<text x="{rx+150}" y="{y}" fill="#6b4f7d">···</text>'
-                    f'<text x="{rx+190}" y="{y}" fill="#f3e8ff">{esc(v)}</text>')
-        y += 21
+
+
+# ---------- workspace 2 / 3 helpers ----------
+LANG_COLORS = {
+    "JavaScript": YELLOW, "TypeScript": BLUE, "Python": BLUE, "C++": MAUVE, "C": SKY, "HTML": PEACH,
+    "Rust": PEACH, "CSS": BLUE, "Shell": GREEN, "Java": RED, "Go": SKY, "C#": GREEN, "—": S2,
+}
+LANG_ORDER = ["JavaScript", "Python", "C++", "C", "HTML"]
+LANG_PALETTE = [PEACH, BLUE, YELLOW, MAUVE, GREEN, SKY, PINK, TEAL, RED]
+FRONT_PALETTE = [SKY, PEACH, BLUE, GREEN, PINK, YELLOW]
+TOOL_PALETTE = [GREEN, RED, YELLOW, BLUE, MAUVE, SKY]
+
+
+def colorize(items, palette):
+    return [(label, palette[i % len(palette)]) for i, label in enumerate(items)]
+
+
+def fallback_repo_data():
+    langs = [("JavaScript", YELLOW), ("Python", BLUE), ("C++", MAUVE), ("C", SKY), ("HTML", PEACH)]
+    rows = [(n, l, u) for n, l, u, _fork in FALLBACK_REPOS]
+    originals = sum(1 for r in FALLBACK_REPOS if not r[3])
+    return rows, len(FALLBACK_REPOS), originals, langs
+
+
+def repos_data():
+    """(rows[(name, lang, updated)], total, originals, language_pills) from GitHub."""
+    items = fetch_repos()
+    if items is None:
+        return fallback_repo_data()
+    items.sort(key=lambda r: (r.get("updated_at") or r.get("pushed_at") or "", not r.get("fork")), reverse=True)
+    rows = []
+    for r in items[:10]:
+        stamp = (r.get("updated_at") or r.get("pushed_at") or "")[:10]
+        try:
+            upd = datetime.strptime(stamp, "%Y-%m-%d").strftime("%b %d")
+        except ValueError:
+            upd = "—"
+        rows.append((r["name"], r.get("language") or "—", upd))
+    counts = {}
+    for r in items:
+        if r.get("fork") or not r.get("language"):
+            continue
+        counts[r["language"]] = counts.get(r["language"], 0) + 1
+    def order(lang):
+        return LANG_ORDER.index(lang) if lang in LANG_ORDER else len(LANG_ORDER)
+    top = sorted(counts.items(), key=lambda kv: (-kv[1], order(kv[0]), kv[0]))[:5]
+    pills = [(name, LANG_COLORS.get(name, MAUVE)) for name, _ in top]
+    originals = sum(1 for r in items if not r.get("fork"))
+    return rows, len(items), originals, pills
+
+
+def build_toml():
+    """stack.toml shown in nvim on workspace 2 (20 lines)."""
+    def kv(k, v):
+        return [(k.ljust(10), MAUVE, False, False), ("= ", S1, False, False), (f'"{v}"', GREEN, False, False)]
+    def arr(k, values):
+        return [(k.ljust(10), MAUVE, False, False), ("= ", S1, False, False),
+                ("[" + ", ".join(f'"{x}"' for x in values) + "]", GREEN, False, False)]
     def head(t):
-        nonlocal y
-        y += 5
-        rows.append(f'<text x="{rx+28}" y="{y}" fill="#f9a8d4">—  {t}</text>'
-                    f'<line x1="{rx+28+len(t)*8+34}" x2="{rx+544}" y1="{y-4}" y2="{y-4}" stroke="#ffffff" stroke-opacity=".14"/>')
-        y += 22
-    rows.append(f'<text x="{rx+28}" y="{y-8}" fill="#f9a8d4" font-weight="700" font-size="14">{USER}<tspan fill="#c4b5fd">@</tspan>github</text>'
-                f'<line x1="{rx+28}" x2="{rx+544}" y1="{y}" y2="{y}" stroke="#ffffff" stroke-opacity=".18"/>')
-    y += 24
-    kv("Role", ROLE); kv("Location", LOCATION); kv("Focus", FOCUS); y += 8
-    kv("Languages", LANGS, "#c4b5fd"); kv("Frontend", FRONTEND, "#c4b5fd"); kv("Tools", TOOLS, "#c4b5fd"); y += 8
-    kv("Building", BUILDING, "#f9a8d4"); kv("Exploring", EXPLORING, "#f9a8d4")
-    head("Contact")
-    for k, v in CONTACT:
-        if v: kv(k, v)
-    head("GitHub Stats")
-    kv("Contributions", f"{contribs:,}  (last year)"); kv("Streak", f"{streak} days")
-    pal = ["#f87171", "#fdba74", "#fde68a", "#86efac", "#67e8f9", "#a5b4fc", "#c4b5fd", "#f9a8d4"]
-    sw = "".join(f'<rect x="{rx+28+i*26}" y="{y+2}" width="20" height="12" rx="3" fill="{c}"/>' for i, c in enumerate(pal))
+        return [(t, BLUE, False, True)]
+    return [
+        [("# ~/.config/stack.toml", OVER1, True, False)], [],
+        head("[identity]"),
+        kv("role", ROLE), kv("location", LOCATION), kv("focus", FOCUS), [],
+        head("[languages]"),
+        arr("primary", LANGS[:1]), arr("working", LANGS[1:]), [],
+        head("[frontend]"), arr("stack", FRONTEND), [],
+        head("[tools]"), arr("daily", TOOLS), [],
+        head("[now]"), kv("building", BUILDING), kv("exploring", EXPLORING),
+    ]
 
-    # equalizer
+
+def refresh():
+    """Fetch live data once per run."""
+    global CONTRIB, STREAK, REPOS, ART, REPO_DATA
+    CONTRIB, STREAK = stats()
+    ART = ascii_art()
+    REPO_DATA = repos_data()
+    REPOS = REPO_DATA[1]
+
+
+def build(mode="cycle"):
+    c = now()
+    date_txt, time_txt = c["clock"].split(" · ")
+    W, H = 1000, 650
+    rnd = random.Random(61)
+
+    def tile(x, y, w, h, active=False):
+        sh = f'<rect x="{x}" y="{y + 7}" width="{w}" height="{h}" rx="14" fill="#000" opacity=".42"/>'
+        glow = ""
+        if active:
+            glow = (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="14" fill="none" '
+                    f'stroke="url(#focus)" stroke-width="7" opacity=".26" filter="url(#soft)"/>')
+        stroke = "url(#focus)" if active else S0
+        sw = "2" if active else "1.2"
+        body = (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="14" fill="{MANTLE}" '
+                f'fill-opacity=".94" stroke="{stroke}" stroke-width="{sw}"/>'
+                f'<path d="M{x + 14} {y + 1} H{x + w - 14}" stroke="#fff" stroke-opacity=".10" stroke-width="1"/>')
+        return sh + glow + body
+
+    def wtitle(x, y, w, label, right, dot=MAUVE):
+        return (
+            f'<rect x="{x + 18}" y="{y - 5}" width="7" height="7" rx="2" fill="{dot}"/>'
+            f'<text x="{x + 32}" y="{y + 1}" font-size="10.5" font-weight="600" fill="{TEXT}">{label}</text>'
+            f'<text x="{x + w - 18}" y="{y + 1}" text-anchor="end" font-size="9.5" fill="{OVER1}">{right}</text>'
+        )
+
+    def chip(x, y, w, num, label, dot):
+        return (
+            f'<rect x="{x}" y="{y}" width="{w}" height="24" rx="8" fill="{BASE}" stroke="{S0}"/>'
+            f'<circle cx="{x + 13}" cy="{y + 12}" r="2.8" fill="{dot}"/>'
+            f'<text x="{x + 23}" y="{y + 16.2}" font-size="10.5" fill="{SUB1}">'
+            f'<tspan font-weight="700" fill="{TEXT}">{num}</tspan> {esc(label)}</text>'
+        )
+
+    def pill(x, y, label, color, h=32, size=12.2):
+        cw = size * 0.6
+        pad = 14 if size > 11 else 11
+        w = pad + 10 + len(label) * cw
+        return (
+            f'<rect x="{x}" y="{y}" width="{w:.1f}" height="{h}" rx="9" fill="{color}" fill-opacity=".13" '
+            f'stroke="{color}" stroke-opacity=".45"/>'
+            f'<circle cx="{x + pad}" cy="{y + h / 2}" r="2.8" fill="{color}"/>'
+            f'<text x="{x + pad + 10}" y="{y + h / 2 + size * .36:.1f}" font-size="{size}" fill="{color}">{esc(label)}</text>',
+            w,
+        )
+
+    def keycap(x, y, w, label, size=8.6):
+        return (
+            f'<rect x="{x}" y="{y}" width="{w}" height="20" rx="5" fill="{S0}" stroke="{S1}"/>'
+            f'<text x="{x + w / 2}" y="{y + 13.6}" text-anchor="middle" font-size="{size}" '
+            f'font-weight="700" letter-spacing=".3" fill="{TEXT}">{label}</text>'
+        )
+
+    def ws_overlay(n, title):
+        x = 60 + (n - 1) * 30
+        return (
+            f'<rect x="{x}" y="20" width="26" height="24" rx="7" fill="{MAUVE}"/>'
+            f'<text x="{x + 13}" y="36.4" text-anchor="middle" font-size="11.5" font-weight="700" fill="{CRUST}">{n}</text>'
+            f'<text x="500" y="36.4" text-anchor="middle" font-size="10.6" fill="{SUB0}">'
+            f'<tspan fill="{MAUVE}">●</tspan>  {title}</text>'
+        )
+
+    def code_line(y, n, spans, size=11.2):
+        body = ""
+        for txt, col, italic, bold in spans:
+            attrs = (' font-style="italic"' if italic else '') + (' font-weight="700"' if bold else '')
+            body += f'<tspan fill="{col}"{attrs}>{esc(txt)}</tspan>'
+        return (f'<text x="52" y="{y}" text-anchor="end" font-size="9.2" fill="{S2}">{n}</text>'
+                f'<text x="68" y="{y}" font-size="{size}" xml:space="preserve">{body}</text>')
+
+    # ---- waybar base ----
+    ws_base = ""
+    for i in range(3):
+        x = 60 + i * 30
+        ws_base += f'<text x="{x + 13}" y="36.4" text-anchor="middle" font-size="11" fill="{SUB0}">{i + 1}</text>'
+
+    modules = (
+        f'<text x="966" y="36.4" text-anchor="end" font-size="9.8" fill="{SUB0}">'
+        f'<tspan fill="{YELLOW}">cpu 07%</tspan><tspan fill="{S1}">  ·  </tspan>'
+        f'<tspan fill="{BLUE}">ram 3.1G</tspan><tspan fill="{S1}">  ·  </tspan>'
+        f'<tspan fill="{GREEN}">bat 87%</tspan><tspan fill="{S1}">  ·  </tspan>'
+        f'{date_txt}<tspan fill="{S1}">  ·  </tspan>'
+        f'<tspan font-weight="700" fill="{TEXT}">{time_txt}</tspan></text>'
+    )
+
+    # ---- keybind bar ----
+    keys = ""
+    groups = [
+        (30, "SUPER", "Q", 22, "close", 48),
+        (196, "SUPER", "R", 22, "rofi", 48),
+        (348, "SUPER", "F", 22, "fullscreen", 48),
+        (528, "SUPER", "1–3", 30, "workspaces", 48),
+    ]
+    for gx, mod, key, kw, label, mw in groups:
+        keys += keycap(gx, 590, mw, mod)
+        keys += f'<text x="{gx + mw + 8}" y="604" font-size="10" fill="{S2}">+</text>'
+        keys += keycap(gx + mw + 18, 590, kw, key)
+        keys += f'<text x="{gx + mw + 18 + kw + 9}" y="604" font-size="10.5" fill="{SUB0}">{label}</text>'
+
+    # ================= WORKSPACE 1 — interface =================
     bars = ""
-    for i in range(46):
-        h = rnd.randint(8, 30)
-        c = ["#f9a8d4", "#fdba74", "#c4b5fd"][i % 3]
-        bars += (f'<rect class="eq" x="{300+i*14}" y="{H-92+ (36-h)/2:.1f}" width="5" height="{h}" rx="2.5" fill="{c}" '
-                 f'style="animation-duration:{.7+rnd.random()*.9:.2f}s;animation-delay:-{rnd.random()*2:.2f}s"/>')
+    for i in range(56):
+        h = rnd.randint(7, 44)
+        bars += (f'<rect class="eq" x="{424 + i * 9.6:.1f}" y="{512 - h / 2:.1f}" width="4.4" height="{h}" rx="2.2" '
+                 f'fill="url(#cava)" opacity=".92" '
+                 f'style="animation-duration:{.62 + rnd.random() * .85:.2f}s;animation-delay:-{rnd.random() * 1.6:.2f}s"/>')
 
-    ws = "".join(
-        (f'<rect x="{46+i*34-13}" y="29" width="26" height="20" rx="10" fill="#f9a8d4"/><text x="{46+i*34}" y="43" text-anchor="middle" fill="#2a1238" font-weight="700">{i+1}</text>'
-         if i == 1 else f'<text x="{46+i*34}" y="43" text-anchor="middle" fill="#a78bba">{i+1}</text>') for i in range(5))
+    sys_rows = [
+        ("wm", "Hyprland", MAUVE), ("shell", "zsh", TEXT), ("term", "kitty", TEXT),
+        ("bar", "waybar", TEXT), ("theme", "catppuccin", TEXT), ("font", "JetBrainsMono NF", TEXT),
+        ("uptime", "4h 12m", TEXT), ("pkgs", "1142", YELLOW), ("kernel", "6.12.4", TEXT),
+    ]
+    sys_svg = f'<text x="790" y="146" font-size="9.6" font-weight="700" letter-spacing="1.5" fill="{OVER1}">SYSTEM</text>'
+    for i, (k, v, col) in enumerate(sys_rows):
+        y = 166 + i * 18.6
+        sys_svg += (f'<text x="790" y="{y}" font-size="10" fill="{OVER1}">{k}</text>'
+                    f'<text x="858" y="{y}" font-size="10.4" fill="{col}">{esc(v)}</text>')
 
-    def window(x, y0, w, h, title):
-        return (f'<rect x="{x}" y="{y0}" width="{w}" height="{h}" rx="16" fill="#1b0f27" fill-opacity=".72" stroke="url(#bd)" stroke-width="1.2"/>'
-                f'<circle cx="{x+24}" cy="{y0+22}" r="5.5" fill="#f87171"/><circle cx="{x+44}" cy="{y0+22}" r="5.5" fill="#fdba74"/><circle cx="{x+64}" cy="{y0+22}" r="5.5" fill="#86efac"/>'
-                f'<text x="{x+w/2}" y="{y0+26}" text-anchor="middle" fill="#a78bba" font-size="12">{title}</text>')
+    scene1 = ws_overlay(1, "~/profile  —  kitty")
+    scene1 += tile(14, 62, 378, 504, active=True)
+    scene1 += wtitle(14, 86, 378, "portrait.ascii", "kitty · zsh")
+    scene1 += f'<line x1="30" y1="98" x2="376" y2="98" stroke="{TEXT}" stroke-opacity=".07"/>'
+    scene1 += art_lines(38, 140, 11.6, 10.6, "url(#ag)")
+    scene1 += (f'<text x="38" y="488" font-size="11.6"><tspan fill="{GREEN}">$</tspan>'
+               f'<tspan fill="{PINK}"> whoami</tspan><tspan x="110" fill="{TEXT}" font-weight="700">manmoymondal</tspan></text>'
+               f'<rect class="cur" x="198" y="476.6" width="7" height="13" rx="1" fill="{MAUVE}"/>')
+    scene1 += chip(38, 508, 132, CONTRIB, "contributions", PINK)
+    scene1 += chip(176, 508, 64, STREAK, streak_label(STREAK), GREEN)
+    scene1 += chip(246, 508, 86, REPOS, "repos", BLUE)
+    scene1 += (f'<text x="38" y="552" font-size="9" fill="{S2}">fetch 0.42s</text>'
+               f'<text x="368" y="552" text-anchor="end" font-size="9" fill="{S2}">80×24 · wayland</text>')
 
-    wh = 440
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="'JetBrains Mono','Fira Code',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13">
+    scene1 += tile(402, 62, 584, 300)
+    scene1 += wtitle(402, 86, 584, "fastfetch", "catppuccin · mocha", BLUE)
+    scene1 += f'<line x1="418" y1="98" x2="970" y2="98" stroke="{TEXT}" stroke-opacity=".07"/>'
+    scene1 += (f'<text x="428" y="118" font-size="15" font-weight="700" fill="{TEXT}">manmoy<tspan fill="{MAUVE}">@linux</tspan></text>'
+               f'<text x="962" y="117" text-anchor="end" font-size="9" fill="{OVER1}">hyprland 0.45 · wayland</text>'
+               f'<line x1="428" y1="128" x2="962" y2="128" stroke="{S0}"/>')
+    kvrows = [
+        (146, "Role", ROLE, SUB0, TEXT), (164.5, "Location", LOCATION, SUB0, TEXT), (183, "Focus", FOCUS, SUB0, TEXT),
+    ]
+    for y, k, v, kf, vf in kvrows:
+        scene1 += f'<text x="428" y="{y}" font-size="12.2" fill="{kf}">{esc(k)}</text><text x="512" y="{y}" font-size="12.2" fill="{vf}">{esc(v)}</text>'
+    scene1 += (f'<text x="428" y="204" font-size="9.6" font-weight="700" letter-spacing="1.5" fill="{OVER1}">STACK</text>'
+               f'<line x1="468" y1="200.6" x2="752" y2="200.6" stroke="{S0}"/>')
+    for y, k, v in [(221, "Languages", ", ".join(LANGS)), (239.5, "Frontend", ", ".join(FRONTEND)), (258, "Tools", ", ".join(TOOLS))]:
+        scene1 += f'<text x="428" y="{y}" font-size="12.2" fill="{SUB0}">{esc(k)}</text><text x="512" y="{y}" font-size="12.2" fill="{TEXT}">{esc(v)}</text>'
+    scene1 += (f'<text x="428" y="279" font-size="9.6" font-weight="700" letter-spacing="1.5" fill="{OVER1}">NOW</text>'
+               f'<line x1="458" y1="275.6" x2="752" y2="275.6" stroke="{S0}"/>')
+    scene1 += f'<text x="428" y="296.5" font-size="12.2" fill="{SUB0}">Building</text><text x="512" y="296.5" font-size="12.2" fill="{GREEN}">{esc(BUILDING)}</text>'
+    scene1 += f'<text x="428" y="315" font-size="12.2" fill="{SUB0}">Exploring</text><text x="512" y="315" font-size="12.2" fill="{SKY}">{esc(EXPLORING)}</text>'
+    scene1 += chip(428, 322, 132, CONTRIB, "contributions", PINK)
+    scene1 += chip(566, 322, 64, STREAK, streak_label(STREAK), GREEN)
+    scene1 += chip(636, 322, 86, REPOS, "repos", BLUE)
+    scene1 += f'<line x1="772" y1="140" x2="772" y2="338" stroke="{S0}"/>' + sys_svg
+
+    scene1 += tile(402, 372, 584, 194)
+    scene1 += wtitle(402, 396, 584, "cava", "now playing · mpd", PINK)
+    scene1 += f'<line x1="418" y1="406" x2="970" y2="406" stroke="{TEXT}" stroke-opacity=".07"/>'
+    scene1 += (f'<rect x="424" y="414" width="50" height="50" rx="10" fill="url(#art)"/>'
+               f'<text x="449" y="450" text-anchor="middle" font-size="22" font-weight="700" fill="{CRUST}">♪</text>'
+               f'<text x="488" y="436" font-size="17.5" font-weight="700" fill="{TEXT}">{esc(TRACK)}</text>'
+               f'<text x="488" y="454" font-size="10.6" fill="{SUB0}">24/7 · beats to relax / study to</text>'
+               f'<text x="962" y="454" text-anchor="end" font-size="9.5" fill="{OVER1}">vol 62%</text>'
+               f'<text x="424" y="554" font-size="9" fill="{S2}">01:24</text>'
+               f'<text x="962" y="554" text-anchor="end" font-size="9" fill="{S2}">03:00</text>')
+    scene1 += bars + f'<line x1="424" y1="540" x2="962" y2="540" stroke="{S0}" stroke-opacity=".7"/>'
+
+    # ================= WORKSPACE 2 — tech stack =================
+    toml_lines = build_toml()
+
+    scene2 = ws_overlay(2, "~/stack  —  stack.toml")
+    scene2 += tile(14, 62, 378, 504, active=True)
+    scene2 += wtitle(14, 86, 378, "stack.toml", "nvim · toml", BLUE)
+    scene2 += f'<line x1="30" y1="98" x2="376" y2="98" stroke="{TEXT}" stroke-opacity=".07"/>'
+    for i, spans in enumerate(toml_lines):
+        scene2 += code_line(132 + i * 19.4, i + 1, spans)
+    scene2 += (f'<rect class="cur" x="251.4" y="488" width="1.9" height="13.5" fill="{TEXT}"/>'
+               f'<rect x="30" y="522" width="346" height="30" rx="6" fill="{BASE}" stroke="{S0}"/>'
+               f'<rect x="38" y="528" width="58" height="18" rx="4" fill="{GREEN}" fill-opacity=".16"/>'
+               f'<text x="67" y="541" text-anchor="middle" font-size="9.2" font-weight="700" fill="{GREEN}">NORMAL</text>'
+               f'<text x="106" y="541" font-size="10" fill="{TEXT}">stack.toml</text>'
+               f'<text x="368" y="541" text-anchor="end" font-size="9" fill="{OVER1}">toml · utf-8 · ln 20</text>')
+
+    scene2 += tile(402, 62, 584, 300)
+    scene2 += wtitle(402, 86, 584, "fastfetch --stack", "catppuccin · mocha", BLUE)
+    scene2 += f'<line x1="418" y1="98" x2="970" y2="98" stroke="{TEXT}" stroke-opacity=".07"/>'
+    scene2 += (f'<text x="428" y="127" font-size="20" font-weight="700" letter-spacing="1.2" fill="{TEXT}">TECH STACK</text>'
+               f'<text x="962" y="126" text-anchor="end" font-size="9.6" fill="{OVER1}">{len(LANGS):02d} · {len(FRONTEND):02d} · {len(TOOLS):02d}</text>'
+               f'<line x1="428" y1="138" x2="962" y2="138" stroke="{S0}"/>')
+    stack_rows = [
+        (160, 170, "LANGUAGES", f"{len(LANGS):02d}", colorize(LANGS, LANG_PALETTE)),
+        (226, 236, "FRONTEND", f"{len(FRONTEND):02d}", colorize(FRONTEND, FRONT_PALETTE)),
+        (292, 302, "TOOLS", f"{len(TOOLS):02d}", colorize(TOOLS, TOOL_PALETTE)),
+    ]
+    for ly, py, label, cnt, items in stack_rows:
+        scene2 += (f'<text x="428" y="{ly}" font-size="9.6" font-weight="700" letter-spacing="1.5" fill="{OVER1}">{label}</text>'
+                   f'<text x="962" y="{ly}" text-anchor="end" font-size="9.6" fill="{S2}">{cnt}</text>')
+        px = 428
+        for lab, col in items:
+            s, w = pill(px, py, lab, col)
+            scene2 += s
+            px += w + 8
+    scene2 += f'<text x="962" y="350" text-anchor="end" font-size="9.4" fill="{OVER1}">focus · Rust, systems, bots</text>'
+
+    scene2 += tile(402, 372, 584, 194)
+    scene2 += wtitle(402, 396, 584, "now", "hyprland · 2", PINK)
+    scene2 += f'<line x1="418" y1="406" x2="970" y2="406" stroke="{TEXT}" stroke-opacity=".07"/>'
+    scene2 += (f'<text x="428" y="432" font-size="9.4" font-weight="700" letter-spacing="1.4" fill="{OVER1}">BUILDING</text>'
+               f'<text x="428" y="460" font-size="18" font-weight="700" fill="{TEXT}">{esc(BUILDING)}</text>'
+               f'<text x="428" y="478" font-size="10.2" fill="{OVER1}">in progress · Rust · bots</text>'
+               f'<line x1="700" y1="424" x2="700" y2="486" stroke="{S0}"/>'
+               f'<text x="724" y="432" font-size="9.4" font-weight="700" letter-spacing="1.4" fill="{OVER1}">EXPLORING</text>'
+               f'<text x="724" y="460" font-size="18" font-weight="700" fill="{SKY}">{esc(EXPLORING)}</text>'
+               f'<text x="724" y="478" font-size="10.2" fill="{OVER1}">architecture · scaling</text>'
+               f'<line x1="418" y1="502" x2="970" y2="502" stroke="{S0}"/>'
+               f'<rect x="428" y="512" width="30" height="30" rx="7" fill="url(#art)"/>'
+               f'<text x="443" y="533" text-anchor="middle" font-size="14" font-weight="700" fill="{CRUST}">♪</text>'
+               f'<text x="468" y="524" font-size="11.8" font-weight="600" fill="{TEXT}">{esc(TRACK)}</text>'
+               f'<text x="468" y="538" font-size="9" fill="{OVER1}">now playing · 24/7</text>')
+    for i in range(24):
+        h = rnd.randint(5, 24)
+        scene2 += (f'<rect class="eq" x="{700 + i * 11:.1f}" y="{528 - h / 2:.1f}" width="4" height="{h}" rx="2" '
+                   f'fill="url(#cava)" opacity=".9" '
+                   f'style="animation-duration:{.65 + rnd.random() * .8:.2f}s;animation-delay:-{rnd.random() * 1.5:.2f}s"/>')
+
+    # ================= WORKSPACE 3 — projects =================
+    repos_rows, total_repos, original_repos, lang_pills = REPO_DATA
+
+    scene3 = ws_overlay(3, "~/projects  —  gh")
+    scene3 += tile(14, 62, 378, 504, active=True)
+    scene3 += wtitle(14, 86, 378, "projects", "gh · zsh", YELLOW)
+    scene3 += f'<line x1="30" y1="98" x2="376" y2="98" stroke="{TEXT}" stroke-opacity=".07"/>'
+    scene3 += (f'<text x="44" y="128" font-size="11.2" xml:space="preserve"><tspan fill="{GREEN}">$</tspan> '
+               f'<tspan fill="{SUB1}">gh</tspan><tspan fill="{TEXT}"> repo list --limit 10</tspan></text>'
+               f'<text x="58" y="158" font-size="8.8" font-weight="700" letter-spacing="1.1" fill="{OVER1}">NAME</text>'
+               f'<text x="252" y="158" font-size="8.8" font-weight="700" letter-spacing="1.1" fill="{OVER1}">LANG</text>'
+               f'<text x="368" y="158" text-anchor="end" font-size="8.8" font-weight="700" letter-spacing="1.1" fill="{OVER1}">UPDATED</text>'
+               f'<line x1="38" y1="166" x2="368" y2="166" stroke="{S0}"/>')
+    for i, (name, lang, upd) in enumerate(repos_rows):
+        y = 190 + i * 24.3
+        col = LANG_COLORS.get(lang, MAUVE)
+        if name == FEATURED:
+            scene3 += f'<rect x="38" y="{y - 13:.1f}" width="332" height="19" rx="5" fill="{MAUVE}" fill-opacity=".09"/>'
+        scene3 += (f'<circle cx="46" cy="{y - 3.4:.1f}" r="2.6" fill="{col}"/>'
+                   f'<text x="58" y="{y:.1f}" font-size="10.6" font-weight="{"700" if name == FEATURED else "400"}" fill="{TEXT}">{esc(name)}</text>'
+                   f'<text x="252" y="{y - .2:.1f}" font-size="9.6" fill="{col}">{esc(lang)}</text>'
+                   f'<text x="368" y="{y - .2:.1f}" text-anchor="end" font-size="9.2" fill="{S2}">{esc(upd)}</text>')
+    scene3 += (f'<line x1="38" y1="428" x2="368" y2="428" stroke="{S0}"/>'
+               f'<text x="38" y="452" font-size="9.4" font-weight="700" letter-spacing="1.4" fill="{OVER1}">LANGUAGES</text>')
+    px = 38
+    for lab, col in lang_pills:
+        s, w = pill(px, 462, lab, col, h=24, size=9.5)
+        scene3 += s
+        px += w + 5
+    scene3 += (f'<text x="38" y="538" font-size="11.5" fill="{GREEN}">$</text>'
+               f'<rect class="cur" x="48" y="526.5" width="7" height="13" rx="1" fill="{MAUVE}"/>'
+               f'<text x="368" y="538" text-anchor="end" font-size="9.2" fill="{OVER1}">{total_repos} repos · {original_repos} original</text>')
+
+    # EduCore — featured project
+    scene3 += tile(402, 62, 584, 256)
+    scene3 += wtitle(402, 86, 584, "EduCore", "featured · public", YELLOW)
+    scene3 += f'<line x1="418" y1="98" x2="970" y2="98" stroke="{TEXT}" stroke-opacity=".07"/>'
+    scene3 += (f'<text x="428" y="146" font-size="26" font-weight="700" fill="{TEXT}">EduCore</text>'
+               f'<text x="962" y="144" text-anchor="end" font-size="16" fill="{BLUE}">↗</text>'
+               f'<text x="428" y="172" font-size="12.2" fill="{SUB1}">Full-stack learning management platform</text>'
+               f'<text x="428" y="190" font-size="11.6" fill="{SUB0}">Student · Instructor · Admin portals · JWT auth · courses</text>'
+               f'<text x="428" y="207" font-size="11.6" fill="{SUB0}">Express + Prisma + PostgreSQL · video &amp; PDF lessons</text>'
+               f'<text x="428" y="234" font-size="9.2" font-weight="700" letter-spacing="1.4" fill="{OVER1}">STACK</text>')
+    px = 428
+    for lab, col in [("JavaScript", YELLOW), ("Express", GREEN), ("Prisma", MAUVE), ("PostgreSQL", BLUE), ("JWT", RED), ("Tailwind", SKY)]:
+        s, w = pill(px, 244, lab, col, h=26, size=10.2)
+        scene3 += s
+        px += w + 7
+    scene3 += f'<text x="428" y="296" font-size="10.6" fill="{BLUE}">↗ github.com/manmoymondal/EduCore</text>'
+
+    # DevTinder / MergeMates
+    scene3 += tile(402, 328, 287, 238)
+    scene3 += wtitle(402, 352, 287, "DevTinder", "public", GREEN)
+    scene3 += f'<line x1="414" y1="362" x2="677" y2="362" stroke="{S0}"/>'
+    scene3 += (f'<text x="422" y="392" font-size="19" font-weight="700" fill="{TEXT}">MergeMates</text>'
+               f'<text x="422" y="416" font-size="10.8" fill="{SUB0}">Matches developers by tech stack</text>'
+               f'<text x="422" y="432" font-size="10.8" fill="{SUB0}">and goals so they can build together.</text>'
+               f'<text x="422" y="452" font-size="9.2" font-weight="700" letter-spacing="1.3" fill="{OVER1}">STACK</text>')
+    for row_y, items in [(460, [("Express", GREEN), ("MongoDB", TEAL), ("Redis", RED)]),
+                         (488, [("Socket.IO", SKY), ("Razorpay", MAUVE), ("AWS SES", YELLOW)])]:
+        px = 422
+        for lab, col in items:
+            s, w = pill(px, row_y, lab, col, h=22, size=9.5)
+            scene3 += s
+            px += w + 5
+    scene3 += f'<text x="422" y="540" font-size="9.5" fill="{BLUE}">↗ github.com/manmoymondal/DevTinder</text>'
+
+    # TgFileToLinkBot — building
+    scene3 += tile(699, 328, 287, 238)
+    scene3 += wtitle(699, 352, 287, "TgFileToLinkBot", "wip", PEACH)
+    scene3 += f'<line x1="711" y1="362" x2="974" y2="362" stroke="{S0}"/>'
+    scene3 += (f'<text x="719" y="392" font-size="16" font-weight="700" fill="{TEXT}">TgFileToLinkBot</text>'
+               f'<text x="719" y="414" font-size="10.8" fill="{SUB0}">Telegram bot that turns files</text>'
+               f'<text x="719" y="430" font-size="10.8" fill="{SUB0}">into shareable links.</text>')
+    px = 719
+    for lab, col in [("Rust", PEACH), ("systems", SKY), ("bots", GREEN)]:
+        s, w = pill(px, 444, lab, col, h=22, size=9.5)
+        scene3 += s
+        px += w + 5
+    scene3 += (f'<rect x="711" y="478" width="263" height="62" rx="8" fill="{CRUST}" stroke="{S0}"/>'
+               f'<text x="723" y="498" font-size="9.6" xml:space="preserve"><tspan fill="{GREEN}">$</tspan><tspan fill="{TEXT}"> cargo run --release</tspan></text>'
+               f'<text x="723" y="517" font-size="9.6" fill="{GREEN}">Finished release in 0.42s</text>'
+               f'<text x="723" y="532" font-size="9" fill="{OVER1}">bot online · waiting for files</text>')
+
+    # ================= assemble =================
+    css = CYCLE_CSS if mode == "cycle" else STATIC_CSS
+    if mode == "cycle":
+        scenes = f'<g class="s1">{scene1}</g><g class="s2">{scene2}</g><g class="s3">{scene3}</g>'
+    else:
+        scenes = {"1": scene1, "2": scene2, "3": scene3}[str(mode)]
+
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="{MONO}" font-size="13">
 <defs>
-<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#150b20"/><stop offset=".55" stop-color="#2d1440"/><stop offset="1" stop-color="#4a1d55"/></linearGradient>
-<linearGradient id="bd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f9a8d4" stop-opacity=".7"/><stop offset="1" stop-color="#c4b5fd" stop-opacity=".25"/></linearGradient>
-<linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbcfe8"/><stop offset="1" stop-color="#c4b5fd"/></linearGradient>
-<radialGradient id="moon"><stop offset="0" stop-color="#fff1f2"/><stop offset=".35" stop-color="#fbcfe8" stop-opacity=".55"/><stop offset="1" stop-color="#fbcfe8" stop-opacity="0"/></radialGradient>
-<clipPath id="card"><rect width="{W}" height="{H}" rx="22"/></clipPath>
-<style>
-.st{{animation:tw 4s ease-in-out infinite}} @keyframes tw{{0%,100%{{opacity:.15}}50%{{opacity:.9}}}}
-.eq{{transform-box:fill-box;transform-origin:center;animation:eq 1s ease-in-out infinite}} @keyframes eq{{0%,100%{{transform:scaleY(.35)}}50%{{transform:scaleY(1.25)}}}}
-.cur{{animation:bl 1.1s steps(1) infinite}} @keyframes bl{{50%{{opacity:0}}}}
-</style>
+  <linearGradient id="wall" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b0b14"/><stop offset=".5" stop-color="#151522"/><stop offset="1" stop-color="#1b1b2c"/></linearGradient>
+  <radialGradient id="gMauve"><stop offset="0" stop-color="{MAUVE}" stop-opacity=".30"/><stop offset="1" stop-color="{MAUVE}" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gBlue"><stop offset="0" stop-color="{BLUE}" stop-opacity=".24"/><stop offset="1" stop-color="{BLUE}" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gPink"><stop offset="0" stop-color="{PINK}" stop-opacity=".18"/><stop offset="1" stop-color="{PINK}" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gTeal"><stop offset="0" stop-color="{TEAL}" stop-opacity=".14"/><stop offset="1" stop-color="{TEAL}" stop-opacity="0"/></radialGradient>
+  <linearGradient id="focus" x1="14" y1="62" x2="392" y2="566" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{MAUVE}"/><stop offset=".45" stop-color="{PINK}"/><stop offset=".75" stop-color="{BLUE}"/><stop offset="1" stop-color="{TEAL}"/></linearGradient>
+  <linearGradient id="ag" x1="38" y1="132" x2="38" y2="465" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{ROSEWATER}"/><stop offset=".35" stop-color="{PINK}"/><stop offset=".68" stop-color="{MAUVE}"/><stop offset="1" stop-color="{BLUE}"/></linearGradient>
+  <linearGradient id="cava" x1="424" y1="0" x2="962" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{PINK}"/><stop offset=".38" stop-color="{MAUVE}"/><stop offset=".72" stop-color="{BLUE}"/><stop offset="1" stop-color="{SKY}"/></linearGradient>
+  <linearGradient id="logo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{MAUVE}"/><stop offset=".55" stop-color="{PINK}"/><stop offset="1" stop-color="{BLUE}"/></linearGradient>
+  <linearGradient id="art" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{PINK}"/><stop offset=".5" stop-color="{MAUVE}"/><stop offset="1" stop-color="{BLUE}"/></linearGradient>
+  <pattern id="grid" width="34" height="34" patternUnits="userSpaceOnUse"><path d="M34 0H0V34" fill="none" stroke="{TEXT}" stroke-opacity=".035"/></pattern>
+  <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter>
+  <clipPath id="card"><rect width="{W}" height="{H}" rx="22"/></clipPath>
+  <style>{css}</style>
 </defs>
 <g clip-path="url(#card)">
-<rect width="{W}" height="{H}" fill="url(#bg)"/>
-{stars}
-<circle cx="760" cy="150" r="120" fill="url(#moon)" opacity=".5"/>
-<g transform="translate(0,{H-560})"><path d="M0 470 L120 410 L230 450 L360 380 L500 440 L640 390 L780 445 L900 400 L1000 440 V560 H0Z" fill="#3b1a4d" opacity=".55"/>
-<path d="M0 510 L160 465 L300 500 L450 455 L620 505 L790 470 L1000 510 V560 H0Z" fill="#2a1238" opacity=".8"/></g>
-<rect x="24" y="20" width="{W-48}" height="36" rx="18" fill="#1b0f27" fill-opacity=".72" stroke="url(#bd)" stroke-width="1.2"/>
-{ws}
-<text x="{W/2}" y="43" text-anchor="middle" fill="#f3e8ff" font-weight="600">{esc(clock)}</text>
-<circle cx="{W-176}" cy="38" r="4" fill="#86efac"/><text x="{W-164}" y="43" fill="#f3e8ff">{USER[:5]}@github</text>
-{window(ax, ay, 360, wh, "portrait.ascii")}
-{art_txt}
-{window(rx, ay, 572, wh, "fastfetch")}
-{"".join(rows)}
-{sw}
-<rect x="24" y="{H-110}" width="{W-48}" height="68" rx="18" fill="#1b0f27" fill-opacity=".72" stroke="url(#bd)" stroke-width="1.2"/>
-<g fill="#f9a8d4"><ellipse cx="56" cy="{H-62}" rx="7" ry="5.5"/><rect x="61" y="{H-92}" width="3" height="31"/><path d="M64 {H-92} q14 4 10 18 q-3 -9 -10 -9z"/></g>
-<text x="92" y="{H-80}" font-size="10" fill="#a78bba">now playing</text>
-<text x="92" y="{H-62}" font-weight="700" fill="#f3e8ff">{esc(TRACK)}</text>
-{bars}
-<text x="{W/2}" y="{H-14}" text-anchor="middle" font-size="11" fill="#a78bba">building things for the terminal</text>
+  <rect width="{W}" height="{H}" fill="url(#wall)"/>
+  <circle cx="150" cy="120" r="380" fill="url(#gMauve)"/>
+  <circle cx="900" cy="170" r="400" fill="url(#gBlue)"/>
+  <circle cx="860" cy="620" r="330" fill="url(#gPink)"/>
+  <circle cx="60" cy="640" r="330" fill="url(#gTeal)"/>
+  <rect width="{W}" height="{H}" fill="url(#grid)"/>
+  <circle cx="500" cy="330" r="300" fill="none" stroke="{TEXT}" stroke-opacity=".04" stroke-width="1.2"/>
+
+  <!-- waybar (base) -->
+  <rect x="14" y="16" width="972" height="40" rx="12" fill="#000" opacity=".35"/>
+  <rect x="14" y="12" width="972" height="40" rx="12" fill="{CRUST}" fill-opacity=".92" stroke="{S0}"/>
+  <rect x="28" y="21" width="22" height="22" rx="7" fill="url(#logo)"/>
+  <path d="M39 26 L44 31 L39 36 L34 31 Z" fill="{CRUST}" opacity=".8"/>
+  {ws_base}
+  <line x1="162" y1="22" x2="162" y2="42" stroke="{S0}"/>
+  {modules}
+
+  {scenes}
+
+  <!-- keybind bar -->
+  <rect x="14" y="584" width="972" height="40" rx="12" fill="#000" opacity=".35"/>
+  <rect x="14" y="580" width="972" height="40" rx="12" fill="{CRUST}" fill-opacity=".9" stroke="{S0}"/>
+  {keys}
+  <text x="966" y="604" text-anchor="end" font-size="9.4" fill="{OVER1}">hyprland · ~/.config/hypr</text>
+
+  <text x="500" y="640" text-anchor="middle" font-size="9.4" letter-spacing="2.2" fill="{S2}">BUILDING THINGS FOR THE TERMINAL</text>
 </g>
 </svg>'''
+    return svg
+
 
 if __name__ == "__main__":
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    open(OUT, "w", encoding="utf-8").write(build())
-    print("wrote", OUT)
+    refresh()
+    svg = build()
+    out_dir = os.path.dirname(OUT)
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
+    with open(OUT, "w", encoding="utf-8") as fh:
+        fh.write(svg)
+    print(f"wrote {OUT} ({len(svg)} bytes) — {CONTRIB} contributions, {STREAK} day streak, {REPOS} repos")
