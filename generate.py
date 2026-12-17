@@ -356,9 +356,6 @@ def build(mode="cycle"):
 
     modules = (
         f'<text x="966" y="36.4" text-anchor="end" font-size="9.8" fill="{SUB0}">'
-        f'<tspan fill="{YELLOW}">cpu 07%</tspan><tspan fill="{S1}">  ·  </tspan>'
-        f'<tspan fill="{BLUE}">ram 3.1G</tspan><tspan fill="{S1}">  ·  </tspan>'
-        f'<tspan fill="{GREEN}">bat 87%</tspan><tspan fill="{S1}">  ·  </tspan>'
         f'{date_txt}<tspan fill="{S1}">  ·  </tspan>'
         f'<tspan font-weight="700" fill="{TEXT}">{time_txt}</tspan></text>'
     )
