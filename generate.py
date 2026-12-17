@@ -408,8 +408,6 @@ def build(mode="cycle"):
                f'<text x="38" y="531" font-size="10.2" xml:space="preserve">'
                f'<tspan fill="{BLUE}">{esc(GH)}</tspan><tspan fill="{S2}">  ·  </tspan>'
                f'<tspan fill="{MAUVE}">{esc(EMAIL)}</tspan></text>')
-    scene1 += (f'<text x="38" y="552" font-size="9" fill="{S2}">fetch 0.42s</text>'
-               f'<text x="368" y="552" text-anchor="end" font-size="9" fill="{S2}">80×24 · wayland</text>')
 
     scene1 += tile(402, 62, 584, 300)
     scene1 += wtitle(402, 86, 584, "fastfetch", "catppuccin · mocha", BLUE)
