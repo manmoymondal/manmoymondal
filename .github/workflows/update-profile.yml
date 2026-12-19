@@ -16,6 +16,9 @@ jobs:
       - run: python generate.py
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Optional classic PAT (repo + read:user) owned by @manmoymondal so the card
+          # can include private contribution counts and owned private repo totals.
+          PROFILE_TOKEN: ${{ secrets.PROFILE_TOKEN }}
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"

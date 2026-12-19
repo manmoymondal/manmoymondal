@@ -29,7 +29,9 @@ OUT = "images/desktop.svg"
 # -----------------------------
 
 # Fallbacks used if the GitHub API or avatar fetch fails.
-FALLBACK_CONTRIB, FALLBACK_STREAK = 83, 1
+FALLBACK_CONTRIB, FALLBACK_STREAK = 118, 1
+FALLBACK_TOTAL_REPOS = 13  # 10 public + 3 private (used only if token & network fail)
+FALLBACK_WEEKS = [0, 0, 0, 0, 0, 2, 0, 9, 0, 19, 30, 30]  # last 12 weekly totals (Sun–Sat)
 FALLBACK_REPOS = [
     ("EduCore", "JavaScript", "Dec 16", False),
     ("manmoymondal", "Python", "Dec 15", False),
@@ -74,7 +76,8 @@ FALLBACK_ART = """\
 MONO = "'JetBrains Mono','Fira Code',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"
 
 # Runtime data (filled by refresh())
-CONTRIB, STREAK, REPOS = FALLBACK_CONTRIB, FALLBACK_STREAK, len(FALLBACK_REPOS)
+CONTRIB, STREAK, REPOS = FALLBACK_CONTRIB, FALLBACK_STREAK, FALLBACK_TOTAL_REPOS
+WEEKS = FALLBACK_WEEKS
 ART = FALLBACK_ART.splitlines()
 REPO_DATA = None
 
@@ -107,35 +110,64 @@ def art_lines(x, y0, line_h, size, fill, attrs=""):
 
 def _headers(accept="application/vnd.github+json"):
     h = {"User-Agent": f"{USER}-profile-card", "Accept": accept}
-    tok = os.environ.get("GITHUB_TOKEN")
+    tok = os.environ.get("PROFILE_TOKEN") or os.environ.get("GITHUB_TOKEN")
     if tok:
         h["Authorization"] = f"Bearer {tok}"
     return h
 
 
 def stats():
-    """(contributions last year, current streak) from GitHub GraphQL; falls back to baked values."""
-    tok = os.environ.get("GITHUB_TOKEN")
-    if not tok:
-        return FALLBACK_CONTRIB, FALLBACK_STREAK
-    q = """query($l:String!){user(login:$l){contributionsCollection{contributionCalendar{
-      totalContributions weeks{contributionDays{date contributionCount}}}}}}"""
+    """(contributions last year, current streak, last-12-week totals) — live from GitHub.
+
+    Tries GitHub GraphQL when a token is set (PROFILE_TOKEN = owner PAT so private
+    contributions are included, else GITHUB_TOKEN), then the public contributions
+    calendar (no token needed), and only uses baked values if both are unreachable.
+    """
+    tok = os.environ.get("PROFILE_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    if tok:
+        q = """query($l:String!){user(login:$l){contributionsCollection{contributionCalendar{
+          totalContributions weeks{contributionDays{date contributionCount}}}}}}"""
+        try:
+            req = urllib.request.Request("https://api.github.com/graphql",
+                json.dumps({"query": q, "variables": {"l": USER}}).encode(), _headers())
+            cal = json.load(urllib.request.urlopen(req, timeout=20))["data"]["user"]["contributionsCollection"]["contributionCalendar"]
+            days = {d["date"]: d["contributionCount"] for w in cal["weeks"] for d in w["contributionDays"]}
+            cur = datetime.now(ZoneInfo(TZ)).date()
+            if days.get(cur.isoformat(), 0) == 0:
+                cur -= timedelta(days=1)  # today may still be empty
+            streak = 0
+            while days.get(cur.isoformat(), 0) > 0:
+                streak += 1
+                cur -= timedelta(days=1)
+            weekly = [sum(d["contributionCount"] for d in w["contributionDays"]) for w in cal["weeks"]]
+            return cal["totalContributions"], streak, weekly[-12:]
+        except Exception as e:
+            print("stats graphql fallback:", e)
     try:
-        req = urllib.request.Request("https://api.github.com/graphql",
-            json.dumps({"query": q, "variables": {"l": USER}}).encode(), _headers())
-        cal = json.load(urllib.request.urlopen(req, timeout=20))["data"]["user"]["contributionsCollection"]["contributionCalendar"]
-        days = {d["date"]: d["contributionCount"] for w in cal["weeks"] for d in w["contributionDays"]}
-        cur = datetime.now(ZoneInfo(TZ)).date()
-        if days.get(cur.isoformat(), 0) == 0:
-            cur -= timedelta(days=1)  # today may still be empty
+        req = urllib.request.Request(
+            f"https://github-contributions-api.jogruber.de/v4/{USER}?y=last",
+            headers={"User-Agent": f"{USER}-profile-card"})
+        data = json.load(urllib.request.urlopen(req, timeout=20))
+        today = datetime.now(ZoneInfo(TZ)).date()
+        days, weeks = {}, {}
+        for d in data["contributions"]:
+            dt = date.fromisoformat(d["date"])
+            if dt > today:
+                continue
+            days[dt] = d["count"]
+            sunday = dt - timedelta(days=(dt.weekday() + 1) % 7)
+            weeks[sunday] = weeks.get(sunday, 0) + d["count"]
+        cur = today if days.get(today, 0) > 0 else today - timedelta(days=1)
         streak = 0
-        while days.get(cur.isoformat(), 0) > 0:
+        while days.get(cur, 0) > 0:
             streak += 1
             cur -= timedelta(days=1)
-        return cal["totalContributions"], streak
+        weekly = [weeks[k] for k in sorted(weeks)][-12:]
+        total = int(data.get("total", {}).get("lastYear", sum(days.values())))
+        return total, streak, weekly
     except Exception as e:
         print("stats fallback:", e)
-        return FALLBACK_CONTRIB, FALLBACK_STREAK
+        return FALLBACK_CONTRIB, FALLBACK_STREAK, FALLBACK_WEEKS
 
 
 def fetch_repos():
@@ -148,6 +180,26 @@ def fetch_repos():
         return items
     except Exception as e:
         print("repos fallback:", e)
+        return None
+
+
+def fetch_repo_total():
+    """Authenticated repo total (public + owned private) via /user; None if no owner PAT."""
+    tok = os.environ.get("PROFILE_TOKEN")
+    if not tok:
+        return None
+    try:
+        req = urllib.request.Request("https://api.github.com/user",
+            headers={"User-Agent": f"{USER}-profile-card",
+                     "Accept": "application/vnd.github+json",
+                     "Authorization": f"Bearer {tok}"})
+        d = json.load(urllib.request.urlopen(req, timeout=20))
+        private = d.get("owned_private_repos")
+        if private is None:
+            private = d.get("total_private_repos", 0)
+        return int(d.get("public_repos", 0)) + int(private or 0)
+    except Exception as e:
+        print("repo total fallback:", e)
         return None
 
 
@@ -309,11 +361,14 @@ def build_toml():
 
 def refresh():
     """Fetch live data once per run."""
-    global CONTRIB, STREAK, REPOS, ART, REPO_DATA
-    CONTRIB, STREAK = stats()
+    global CONTRIB, STREAK, REPOS, WEEKS, ART, REPO_DATA
+    CONTRIB, STREAK, WEEKS = stats()
     ART = ascii_art()
     REPO_DATA = repos_data()
     REPOS = REPO_DATA[1]
+    total_repos = fetch_repo_total()
+    if total_repos is not None:
+        REPOS = total_repos
 
 
 def build(mode="cycle"):
@@ -410,17 +465,6 @@ def build(mode="cycle"):
                  f'fill="url(#cava)" opacity=".92" '
                  f'style="animation-duration:{.62 + rnd.random() * .85:.2f}s;animation-delay:-{rnd.random() * 1.6:.2f}s"/>')
 
-    sys_rows = [
-        ("wm", "Hyprland", MAUVE), ("shell", "zsh", TEXT), ("term", "kitty", TEXT),
-        ("bar", "waybar", TEXT), ("theme", "catppuccin", TEXT), ("font", "JetBrainsMono NF", TEXT),
-        ("uptime", "4h 12m", TEXT), ("pkgs", "1142", YELLOW), ("kernel", "6.12.4", TEXT),
-    ]
-    sys_svg = f'<text x="790" y="146" font-size="9.6" font-weight="700" letter-spacing="1.5" fill="{OVER1}">SYSTEM</text>'
-    for i, (k, v, col) in enumerate(sys_rows):
-        y = 166 + i * 18.6
-        sys_svg += (f'<text x="790" y="{y}" font-size="10" fill="{OVER1}">{k}</text>'
-                    f'<text x="858" y="{y}" font-size="10.4" fill="{col}">{esc(v)}</text>')
-
     scene1 = ws_overlay(1, "~/profile  —  kitty")
     scene1 += tile(14, 62, 378, 504, active=True)
     scene1 += wtitle(14, 86, 378, "portrait.ascii", "kitty · zsh")
@@ -435,29 +479,40 @@ def build(mode="cycle"):
                f'<tspan fill="{BLUE}">{esc(GH)}</tspan><tspan fill="{S2}">  ·  </tspan>'
                f'<tspan fill="{MAUVE}">{esc(EMAIL)}</tspan></text>')
 
+    # fastfetch tile — "Recruiter pack": positioning, status, live activity, 12-week sparkline
     scene1 += tile(402, 62, 584, 300)
     scene1 += wtitle(402, 86, 584, "fastfetch", "catppuccin · mocha", BLUE)
     scene1 += f'<line x1="418" y1="98" x2="970" y2="98" stroke="{TEXT}" stroke-opacity=".07"/>'
-    scene1 += (f'<text x="428" y="118" font-size="15" font-weight="700" fill="{TEXT}">manmoy<tspan fill="{MAUVE}">@linux</tspan></text>'
-               f'<text x="962" y="117" text-anchor="end" font-size="9" fill="{OVER1}">hyprland 0.45 · wayland</text>'
-               f'<line x1="428" y1="128" x2="962" y2="128" stroke="{S0}"/>')
-    kvrows = [
-        (146, "Role", ROLE, SUB0, TEXT), (164.5, "Location", LOCATION, SUB0, TEXT), (183, "Focus", FOCUS, SUB0, TEXT),
+    scene1 += (f'<text x="426" y="117" font-size="10.8"><tspan fill="{GREEN}">$</tspan>'
+               f'<tspan fill="{PINK}"> fastfetch</tspan></text>'
+               f'<text x="426" y="140" font-size="12.6" font-weight="700" fill="{TEXT}">manmoy<tspan fill="{MAUVE}">@linux</tspan></text>'
+               f'<text x="426" y="157" font-size="10" fill="{SUB0}">Backend systems, from APIs down to the metal.</text>')
+    tree_rows = [
+        ("role", ROLE, TEXT, False),
+        ("focus", "backend systems · bots · tooling", TEXT, False),
+        ("status", "open to internships", GREEN, True),
     ]
-    for y, k, v, kf, vf in kvrows:
-        scene1 += f'<text x="428" y="{y}" font-size="12.2" fill="{kf}">{esc(k)}</text><text x="512" y="{y}" font-size="12.2" fill="{vf}">{esc(v)}</text>'
-    scene1 += (f'<text x="428" y="204" font-size="9.6" font-weight="700" letter-spacing="1.5" fill="{OVER1}">STACK</text>'
-               f'<line x1="468" y1="200.6" x2="752" y2="200.6" stroke="{S0}"/>')
-    for y, k, v in [(221, "Languages", ", ".join(LANGS)), (239.5, "Frontend", ", ".join(FRONTEND)), (258, "Tools", ", ".join(TOOLS))]:
-        scene1 += f'<text x="428" y="{y}" font-size="12.2" fill="{SUB0}">{esc(k)}</text><text x="512" y="{y}" font-size="12.2" fill="{TEXT}">{esc(v)}</text>'
-    scene1 += (f'<text x="428" y="279" font-size="9.6" font-weight="700" letter-spacing="1.5" fill="{OVER1}">NOW</text>'
-               f'<line x1="458" y1="275.6" x2="752" y2="275.6" stroke="{S0}"/>')
-    scene1 += f'<text x="428" y="296.5" font-size="12.2" fill="{SUB0}">Building</text><text x="512" y="296.5" font-size="12.2" fill="{GREEN}">{esc(BUILDING)}</text>'
-    scene1 += f'<text x="428" y="315" font-size="12.2" fill="{SUB0}">Exploring</text><text x="512" y="315" font-size="12.2" fill="{SKY}">{esc(EXPLORING)}</text>'
-    scene1 += chip(428, 322, 132, CONTRIB, "contributions", PINK)
-    scene1 += chip(566, 322, 64, STREAK, streak_label(STREAK), GREEN)
-    scene1 += chip(636, 322, 86, REPOS, "repos", BLUE)
-    scene1 += f'<line x1="772" y1="140" x2="772" y2="338" stroke="{S0}"/>' + sys_svg
+    for i, (k, v, col, dot) in enumerate(tree_rows):
+        yy = 184 + i * 21
+        g = "└─" if i == len(tree_rows) - 1 else "├─"
+        scene1 += (f'<text x="430" y="{yy}" font-size="10" fill="{S1}">{g}</text>'
+                   f'<text x="450" y="{yy}" font-size="9.8" fill="{MAUVE}">{k}</text>'
+                   f'<text x="536" y="{yy}" font-size="10.1" fill="{col}">{esc(v)}</text>')
+        if dot:
+            scene1 += f'<circle cx="526" cy="{yy - 3.5}" r="2.8" fill="{GREEN}"/>'
+    scene1 += f'<line x1="754" y1="108" x2="754" y2="344" stroke="{S0}"/>'
+    scene1 += f'<text x="770" y="118" font-size="8.6" font-weight="700" letter-spacing="1.4" fill="{OVER1}">ACTIVITY</text>'
+    scene1 += chip(770, 130, 192, CONTRIB, "contributions", PINK)
+    scene1 += chip(770, 160, 192, REPOS, "repositories", BLUE)
+    w12 = ([0] * 12 + list(WEEKS))[-12:]
+    mx = max(w12) or 1
+    scene1 += f'<text x="770" y="222" font-size="8.6" font-weight="700" letter-spacing="1.4" fill="{OVER1}">LAST 12 WEEKS</text>'
+    for i, v in enumerate(w12):
+        bh = max(3.5, v / mx * 52)
+        fill = "url(#spark)" if v > 0 else S0
+        scene1 += f'<rect x="{770 + i * (192 - 11) / 11:.1f}" y="{300 - bh:.1f}" width="11" height="{bh:.1f}" rx="2" fill="{fill}"/>'
+    scene1 += (f'<line x1="770" y1="301" x2="962" y2="301" stroke="{S0}"/>'
+               f'<text x="770" y="318" font-size="8.8" fill="{S2}">peak {max(w12)}/wk · contributions</text>')
 
     scene1 += tile(402, 372, 584, 194)
     scene1 += wtitle(402, 396, 584, "cava", "now playing · laut.fm", PINK)
@@ -564,7 +619,7 @@ def build(mode="cycle"):
         px += w + 5
     scene3 += (f'<text x="38" y="538" font-size="11.5" fill="{GREEN}">$</text>'
                f'<rect class="cur" x="48" y="526.5" width="7" height="13" rx="1" fill="{MAUVE}"/>'
-               f'<text x="368" y="538" text-anchor="end" font-size="9.2" fill="{OVER1}">{total_repos} repos · {original_repos} original</text>')
+               f'<text x="368" y="538" text-anchor="end" font-size="9.2" fill="{OVER1}">{total_repos} public repos · {original_repos} original</text>')
 
     # EduCore — featured project
     scene3 += tile(402, 62, 584, 256)
@@ -638,6 +693,7 @@ def build(mode="cycle"):
   <linearGradient id="focus" x1="14" y1="62" x2="392" y2="566" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{MAUVE}"/><stop offset=".45" stop-color="{PINK}"/><stop offset=".75" stop-color="{BLUE}"/><stop offset="1" stop-color="{TEAL}"/></linearGradient>
   <linearGradient id="ag" x1="38" y1="132" x2="38" y2="465" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{ROSEWATER}"/><stop offset=".35" stop-color="{PINK}"/><stop offset=".68" stop-color="{MAUVE}"/><stop offset="1" stop-color="{BLUE}"/></linearGradient>
   <linearGradient id="cava" x1="424" y1="0" x2="962" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{PINK}"/><stop offset=".38" stop-color="{MAUVE}"/><stop offset=".72" stop-color="{BLUE}"/><stop offset="1" stop-color="{SKY}"/></linearGradient>
+  <linearGradient id="spark" x1="770" y1="0" x2="962" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{MAUVE}"/><stop offset=".55" stop-color="{PINK}"/><stop offset="1" stop-color="{BLUE}"/></linearGradient>
   <linearGradient id="logo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{MAUVE}"/><stop offset=".55" stop-color="{PINK}"/><stop offset="1" stop-color="{BLUE}"/></linearGradient>
   <linearGradient id="art" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{PINK}"/><stop offset=".5" stop-color="{MAUVE}"/><stop offset="1" stop-color="{BLUE}"/></linearGradient>
   <pattern id="grid" width="34" height="34" patternUnits="userSpaceOnUse"><path d="M34 0H0V34" fill="none" stroke="{TEXT}" stroke-opacity=".035"/></pattern>
