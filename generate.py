@@ -2,7 +2,7 @@
 """Generates images/desktop.svg — Hyprland rice profile card with three workspaces.
 
 The card auto-cycles Workspace 1 (interface) → 2 (tech stack) → 3 (projects) every 6s
-using pure CSS. Live clock, GitHub contributions/streak, avatar ASCII portrait and repo
+using pure CSS. Live clock, GitHub contributions/streak, avatar braille-dot portrait and repo
 list are refreshed on every run. Drop-in replacement for the old generate.py.
 """
 import calendar, io, json, os, random, urllib.request
@@ -53,33 +53,34 @@ FALLBACK_REPOS = [
     ("B.Tech-NIT-Trichy-CSE-23", "—", "Mar 14", True),
 ]
 FALLBACK_ART = """\
-%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%
-%@@@@@@@@@@@@@@@@%%%##%%*#%%%@@@@@@@@@@@@@@@@@@@@%
-%@@@@@@@@@@@@%++-::::..:..:===#%@@@@@@@@@@@@@@@@@%
-%@@@@@@@@@@@#=....     ..... .-==%@@@@@@@@@@@@@@@%
-%@@@@@@@@@%**:..          ... ..::+%@@@@@@@@@@@@@%
-%@@@@@@@@@@%-..               .... +%@@@@@@@@@@@@%
-%@@@@@@@%%#=:.          .     .. ...*@@@@@@@@@@@@%
-%@@@@@@@@%#=.                     . -#@@@@@@@@@@@%
-%@@@@@@@##*-.       ..   ..        . +*@@@@@@@@@@%
-%@@@@@%%#+: .       .                .*@@@@@@@@@@%
-%@@@@@%##==..         .               :+@@@@@@@@@%
-%@@@@@@@%#*-           ......           .-%@@@@@@%
-%@@@@@@@%##-:.        --.. ....       .:::%@@@@@@%
-%@@@@@@@@%*+:     ... .. ...:-.      ..:=***%@@@@%
-%@@@@@@@@%#+=:   . .:  ......-.      ...::-=*@@@@%
-%@@@@@@@@@@+--  +-: . ....::::   ..  ..::..-+%@@@%
-%@@@@@@@@@#%#*+.:.   .::..::.      .:...::.  :-+%%
-%@@@@@@@@@@@@@@#:      .    ..-==:.     .....::::-
-@@@@**+##+-:=*#+.            ::-+++-:.::::-::::-::
-*%%*:--.:.    ..                .::-=:.::.::::....
-*+:: .......                     ....::  .  ......
-+-=: .::  .                      .. ..:-  ..
--+=  .                              ...-:  ... ..
-==.                                 ...:=: ..:....
--..                                 .. .::..
-:..                                  ....:::.
-.                                         .:....."""
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣀⡀⠄⠀⠀⣀⣀⣀⡀⠀⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣀⣤⣼⣿⣷⣧⣿⣿⣿⣿⣿⣿⣧⣬⣵⣽⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡎⣰⣫⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⣦⣤⢀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⢠⡀⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣾⡥⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣴⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣤⣀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠠⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⡍⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣠⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⢦⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⡀⠰⢀⣮⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡄⡇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠁⢸⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠐⠒⢿⠭⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣆⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡱⢽⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣟⠃⠀⠀⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠐⠂⢻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⢻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠁⠀⠀⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠔⣉⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣻⠄⣠⢰⠄⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠏⢾⣻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡆⡣⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢱⣯⣭⣿⣿⡏⣿⢟⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣟⣛⣿⣿⣯⣍⠂⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠔⠁⠀⠈⠙⢿⣦⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣟⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⣤⡀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠒⣻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣟⣯⡭⠙⠻⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿
+⠀⠀⠀⠀⢌⠙⣦⣀⣀⣴⣶⣶⣤⣄⣤⢺⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⣿⣟⡚⢆⡻⣿⣿⣿⣿⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿
+⣀⡀⢀⣠⣾⣿⣫⣶⣷⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣾⣿⣿⣷⣮⣻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿
+⠈⢉⣷⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿
+⣴⡾⠗⣿⣿⣿⣿⣽⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿
+⣿⢓⢸⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿
+⣟⣷⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣽⣿⣿⡻⣿⣿⣿⣿⣿⣿⣿⣿⣿
+⡶⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿
+⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿
+⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿
+"""
 
 MONO = "'JetBrains Mono','Fira Code',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"
 
@@ -152,7 +153,7 @@ def now():
 
 
 def art_lines(x, y0, line_h, size, fill, attrs=""):
-    """Place the 50x27 ASCII portrait. y0 is the first row's baseline."""
+    """Place the 50x27 braille-dot portrait. y0 is the first row's baseline."""
     out = []
     for i, line in enumerate(ART):
         if not line.strip():
@@ -296,7 +297,7 @@ def now_playing(station="lofi", timeout=8):
 
 
 def ascii_art(cols=50, rows=27):
-    """50x27 ASCII portrait generated from the live GitHub avatar."""
+    """50x27 braille-dot portrait generated from the live GitHub avatar."""
     try:
         from PIL import Image, ImageOps, ImageFilter
         raw = urllib.request.urlopen(f"https://github.com/{USER}.png?size=400", timeout=20).read()
@@ -305,11 +306,22 @@ def ascii_art(cols=50, rows=27):
         print("avatar fallback:", e)
         return FALLBACK_ART.splitlines()
     im = ImageOps.autocontrast(im, cutoff=2).filter(ImageFilter.UnsharpMask(2, 120, 3))
-    im = im.resize((cols, rows), Image.LANCZOS)
-    ramp = " .:-=+*#%@"
+    px = im.resize((cols * 2, rows * 4), Image.LANCZOS).load()
+    dot_bits = {(0, 0): 0x01, (0, 1): 0x02, (0, 2): 0x04, (0, 3): 0x40,
+                (1, 0): 0x08, (1, 1): 0x10, (1, 2): 0x20, (1, 3): 0x80}
     lines = []
-    for y in range(rows):
-        lines.append("".join(ramp[min(9, int((im.getpixel((x, y)) / 255) ** 1.15 * 9.99))] for x in range(cols)).rstrip())
+    for cy in range(rows):
+        line = []
+        for cx in range(cols):
+            bits = 0
+            for dx in range(2):
+                for dy in range(4):
+                    v = px[cx * 2 + dx, cy * 4 + dy] / 255
+                    v = max(0.0, min(1.0, (v - 0.5) * 1.25 + 0.5)) ** 1.1
+                    if 1 - v > 0.42:
+                        bits |= dot_bits[(dx, dy)]
+            line.append(chr(0x2800 + bits))
+        lines.append("".join(line).rstrip())
     return lines
 
 # Catppuccin Mocha
