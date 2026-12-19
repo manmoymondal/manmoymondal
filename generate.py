@@ -5,7 +5,7 @@ The card auto-cycles Workspace 1 (interface) → 2 (tech stack) → 3 (projects)
 using pure CSS. Live clock, GitHub contributions/streak, avatar ASCII portrait and repo
 list are refreshed on every run. Drop-in replacement for the old generate.py.
 """
-import io, json, os, random, urllib.request
+import calendar, io, json, os, random, urllib.request
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 from xml.sax.saxutils import escape as _esc
@@ -32,6 +32,14 @@ OUT = "images/desktop.svg"
 FALLBACK_CONTRIB, FALLBACK_STREAK = 118, 1
 FALLBACK_TOTAL_REPOS = 13  # 10 public + 3 private (used only if token & network fail)
 FALLBACK_WEEKS = [0, 0, 0, 0, 0, 2, 0, 9, 0, 19, 30, 30]  # last 12 weekly totals (Sun–Sat)
+# Public daily contributions for December 2026 (snapshot: 78 so far this month).
+# When PROFILE_TOKEN is present the live GraphQL calendar (private-inclusive) replaces this.
+FALLBACK_DAYS = {
+    "2026-12-01": 0, "2026-12-02": 3, "2026-12-03": 3, "2026-12-04": 6, "2026-12-05": 5,
+    "2026-12-06": 4, "2026-12-07": 2, "2026-12-08": 3, "2026-12-09": 3, "2026-12-10": 2,
+    "2026-12-11": 13, "2026-12-12": 3, "2026-12-13": 0, "2026-12-14": 0, "2026-12-15": 4,
+    "2026-12-16": 10, "2026-12-17": 15, "2026-12-18": 0, "2026-12-19": 2,
+}
 FALLBACK_REPOS = [
     ("EduCore", "JavaScript", "Dec 16", False),
     ("manmoymondal", "Python", "Dec 15", False),
@@ -78,6 +86,54 @@ MONO = "'JetBrains Mono','Fira Code',ui-monospace,SFMono-Regular,Menlo,Consolas,
 # Runtime data (filled by refresh())
 CONTRIB, STREAK, REPOS = FALLBACK_CONTRIB, FALLBACK_STREAK, FALLBACK_TOTAL_REPOS
 WEEKS = FALLBACK_WEEKS
+DAYS = FALLBACK_DAYS
+
+
+def month_summary(days, today=None):
+    """Current-month daily contribution counts + the stat row for the graph.
+
+    Uses the live calendar when it has the current month; otherwise anchors on the
+    latest snapshot month so offline/demo builds still render a full month.
+    """
+    today = today or datetime.now(ZoneInfo(TZ)).date()
+    ym = today.strftime("%Y-%m")
+    if not any(str(k).startswith(ym) for k in days):
+        latest = max(days) if days else today.isoformat()
+        today = date.fromisoformat(str(latest)[:10])
+        ym = today.strftime("%Y-%m")
+    y, m = int(ym[:4]), int(ym[5:7])
+    last = calendar.monthrange(y, m)[1]
+    counts = [0] * last
+    for k, v in days.items():
+        k = str(k)
+        if k.startswith(ym + "-"):
+            d = int(k[8:10])
+            if 1 <= d <= last:
+                counts[d - 1] = int(v or 0)
+    upto = min(today.day, last)
+    elapsed = counts[:upto]
+    total = sum(elapsed)
+    best = max(elapsed) if elapsed else 0
+    best_day = (elapsed.index(best) + 1) if best > 0 else 0
+    return {
+        "year": y, "month": m, "last": last, "today": today.day,
+        "counts": counts, "total": total, "best": best, "best_day": best_day,
+        "active": sum(1 for c in elapsed if c > 0),
+        "avg": total / max(1, upto),
+        "label": today.strftime("%B %Y"),
+        "best_label": date(y, m, best_day).strftime("%b %d").upper() if best_day else "",
+    }
+
+
+def nice_max(v):
+    """Y-axis ceiling with ~15% headroom, sized to a readable even tick pair."""
+    need = max(1, v) * 1.15
+    for cap in (4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512, 768, 1024, 2048):
+        if need <= cap:
+            return cap
+    return int((need + 99) // 100 * 100)
+
+
 ART = FALLBACK_ART.splitlines()
 REPO_DATA = None
 
@@ -140,7 +196,7 @@ def stats():
                 streak += 1
                 cur -= timedelta(days=1)
             weekly = [sum(d["contributionCount"] for d in w["contributionDays"]) for w in cal["weeks"]]
-            return cal["totalContributions"], streak, weekly[-12:]
+            return cal["totalContributions"], streak, weekly[-12:], days
         except Exception as e:
             print("stats graphql fallback:", e)
     try:
@@ -164,10 +220,10 @@ def stats():
             cur -= timedelta(days=1)
         weekly = [weeks[k] for k in sorted(weeks)][-12:]
         total = int(data.get("total", {}).get("lastYear", sum(days.values())))
-        return total, streak, weekly
+        return total, streak, weekly, {k.isoformat(): v for k, v in days.items()}
     except Exception as e:
         print("stats fallback:", e)
-        return FALLBACK_CONTRIB, FALLBACK_STREAK, FALLBACK_WEEKS
+        return FALLBACK_CONTRIB, FALLBACK_STREAK, FALLBACK_WEEKS, FALLBACK_DAYS
 
 
 def fetch_repos():
@@ -361,8 +417,8 @@ def build_toml():
 
 def refresh():
     """Fetch live data once per run."""
-    global CONTRIB, STREAK, REPOS, WEEKS, ART, REPO_DATA
-    CONTRIB, STREAK, WEEKS = stats()
+    global CONTRIB, STREAK, REPOS, WEEKS, DAYS, ART, REPO_DATA
+    CONTRIB, STREAK, WEEKS, DAYS = stats()
     ART = ascii_art()
     REPO_DATA = repos_data()
     REPOS = REPO_DATA[1]
@@ -479,14 +535,14 @@ def build(mode="cycle"):
                f'<tspan fill="{BLUE}">{esc(GH)}</tspan><tspan fill="{S2}">  ·  </tspan>'
                f'<tspan fill="{MAUVE}">{esc(EMAIL)}</tspan></text>')
 
-    # fastfetch tile — "Recruiter pack": positioning, status, live activity, 12-week sparkline
+    # fastfetch tile — "Recruiter pack": positioning, status, live daily activity graph
     scene1 += tile(402, 62, 584, 300)
     scene1 += wtitle(402, 86, 584, "fastfetch", "catppuccin · mocha", BLUE)
     scene1 += f'<line x1="418" y1="98" x2="970" y2="98" stroke="{TEXT}" stroke-opacity=".07"/>'
     scene1 += (f'<text x="426" y="117" font-size="10.8"><tspan fill="{GREEN}">$</tspan>'
                f'<tspan fill="{PINK}"> fastfetch</tspan></text>'
                f'<text x="426" y="140" font-size="12.6" font-weight="700" fill="{TEXT}">manmoy<tspan fill="{MAUVE}">@linux</tspan></text>'
-               f'<text x="426" y="157" font-size="10" fill="{SUB0}">Backend systems, from APIs down to the metal.</text>')
+               f'<text x="426" y="157" font-size="9.6" fill="{SUB0}">Backend systems, from APIs down to the metal.</text>')
     tree_rows = [
         ("role", ROLE, TEXT, False),
         ("focus", "backend systems · bots · tooling", TEXT, False),
@@ -495,24 +551,91 @@ def build(mode="cycle"):
     for i, (k, v, col, dot) in enumerate(tree_rows):
         yy = 184 + i * 21
         g = "└─" if i == len(tree_rows) - 1 else "├─"
-        scene1 += (f'<text x="430" y="{yy}" font-size="10" fill="{S1}">{g}</text>'
-                   f'<text x="450" y="{yy}" font-size="9.8" fill="{MAUVE}">{k}</text>'
-                   f'<text x="536" y="{yy}" font-size="10.1" fill="{col}">{esc(v)}</text>')
+        scene1 += (f'<text x="428" y="{yy}" font-size="10" fill="{S1}">{g}</text>'
+                   f'<text x="446" y="{yy}" font-size="9.4" fill="{MAUVE}">{k}</text>'
+                   f'<text x="510" y="{yy}" font-size="9.3" fill="{col}">{esc(v)}</text>')
         if dot:
-            scene1 += f'<circle cx="526" cy="{yy - 3.5}" r="2.8" fill="{GREEN}"/>'
-    scene1 += f'<line x1="754" y1="108" x2="754" y2="344" stroke="{S0}"/>'
-    scene1 += f'<text x="770" y="118" font-size="8.6" font-weight="700" letter-spacing="1.4" fill="{OVER1}">ACTIVITY</text>'
-    scene1 += chip(770, 130, 192, CONTRIB, "contributions", PINK)
-    scene1 += chip(770, 160, 192, REPOS, "repositories", BLUE)
-    w12 = ([0] * 12 + list(WEEKS))[-12:]
-    mx = max(w12) or 1
-    scene1 += f'<text x="770" y="222" font-size="8.6" font-weight="700" letter-spacing="1.4" fill="{OVER1}">LAST 12 WEEKS</text>'
-    for i, v in enumerate(w12):
-        bh = max(3.5, v / mx * 52)
-        fill = "url(#spark)" if v > 0 else S0
-        scene1 += f'<rect x="{770 + i * (192 - 11) / 11:.1f}" y="{300 - bh:.1f}" width="11" height="{bh:.1f}" rx="2" fill="{fill}"/>'
-    scene1 += (f'<line x1="770" y1="301" x2="962" y2="301" stroke="{S0}"/>'
-               f'<text x="770" y="318" font-size="8.8" fill="{S2}">peak {max(w12)}/wk · contributions</text>')
+            scene1 += f'<circle cx="500" cy="{yy - 3.4}" r="2.6" fill="{GREEN}"/>'
+
+    # activity graph — daily current-month bars, dotted history + solid peak/today
+    RX, RW, CH_X0, CH_X1 = 716, 246, 736, 962
+    CH_TOP, CH_BOT = 178, 308
+    ch_h = CH_BOT - CH_TOP
+    md = month_summary(DAYS)
+    ycap = nice_max(md["best"])
+    scene1 += f'<line x1="700" y1="108" x2="700" y2="344" stroke="{S0}"/>'
+    scene1 += (f'<text x="{RX}" y="118" font-size="8.4" font-weight="700" letter-spacing="1.4" fill="{OVER1}">ACTIVITY</text>'
+               f'<text x="962" y="118" text-anchor="end" font-size="7.8" fill="{S2}">daily · {md["label"]}</text>')
+
+    best_lab = f"BEST {md['best_label']}" if md["best"] > 0 else "BEST DAY"
+    stat_cells = [
+        (str(md["total"]), "THIS MONTH"),
+        (str(md["best"]), best_lab),
+        (f"{md['avg']:.1f}", "DAILY AVG"),
+        (str(md["active"]), "ACTIVE DAYS"),
+        (f"{STREAK}d", "STREAK"),
+    ]
+    cell_w = RW / len(stat_cells)
+    for i, (num, label) in enumerate(stat_cells):
+        sx = RX + i * cell_w
+        for k, (gy1, gy2) in enumerate([(141.5, 149.0), (136.8, 149.0), (139.4, 149.0)]):
+            lx = sx + 1.3 + k * 2.7
+            scene1 += (f'<line x1="{lx:.1f}" y1="{gy1}" x2="{lx:.1f}" y2="{gy2}" stroke="{MAUVE}" '
+                       f'stroke-width="1.5" stroke-linecap="round" stroke-dasharray="1.4 1.9" opacity=".95"/>')
+        num_size = 11.6 if len(num) >= 4 else 12.6
+        scene1 += (f'<text x="{sx + 12.5:.1f}" y="146.2" font-size="{num_size}" font-weight="700" fill="{TEXT}">{esc(num)}</text>'
+                   f'<text x="{sx:.1f}" y="159.0" font-size="6.4" letter-spacing=".2" fill="{OVER1}">{esc(label)}</text>')
+
+    # chart axes + bars
+    mid_y = (CH_TOP + CH_BOT) / 2
+    scene1 += (f'<line x1="{CH_X0}" y1="{mid_y:.1f}" x2="{CH_X1}" y2="{mid_y:.1f}" '
+               f'stroke="{S0}" stroke-opacity=".65" stroke-dasharray="1.5 3"/>'
+               f'<line x1="{CH_X0}" y1="{CH_TOP}" x2="{CH_X1}" y2="{CH_TOP}" stroke="{S0}" stroke-opacity=".65" stroke-dasharray="1.5 3"/>'
+               f'<line x1="{CH_X0}" y1="{CH_BOT}" x2="{CH_X1}" y2="{CH_BOT}" stroke="{S0}"/>')
+    for tick_y, tick_v in [(CH_TOP, ycap), (mid_y, ycap // 2), (CH_BOT, 0)]:
+        scene1 += f'<text x="731" y="{tick_y + 2.2:.1f}" text-anchor="end" font-size="6.2" fill="{OVER1}">{tick_v}</text>'
+
+    last_day = md["last"]
+    day_step = (CH_X1 - CH_X0) / last_day
+    bw = min(4.8, max(2.2, day_step * 0.64))
+    for i in range(last_day):
+        day = i + 1
+        if day > md["today"]:
+            continue
+        cx = CH_X0 + (i + 0.5) * day_step
+        bx = cx - bw / 2
+        v = md["counts"][i]
+        if v <= 0:
+            scene1 += f'<rect x="{bx:.1f}" y="{CH_BOT - 1.3:.1f}" width="{bw:.2f}" height="1.3" rx=".65" fill="{S1}" opacity=".85"/>'
+            continue
+        bh = max(2.4, v / ycap * ch_h)
+        fill = "url(#bars)" if (day == md["best_day"] or day == md["today"]) else "url(#dots)"
+        scene1 += f'<rect x="{bx:.1f}" y="{CH_BOT - bh:.1f}" width="{bw:.2f}" height="{bh:.1f}" rx="1.2" fill="{fill}"/>'
+
+    # Today marker (arrow pointing at today's bar)
+    tday = md["today"]
+    tcx = CH_X0 + (tday - 0.5) * day_step
+    tv = md["counts"][tday - 1] if 1 <= tday <= last_day else 0
+    ttop = CH_BOT - (max(2.4, tv / ycap * ch_h) if tv > 0 else 0)
+    ty = max(CH_TOP + 8.6, ttop - 10.8)
+    scene1 += (f'<text x="{tcx:.1f}" y="{ty:.1f}" text-anchor="middle" font-size="6.8" font-weight="700" fill="{PINK}">Today</text>'
+               f'<path d="M{tcx - 3.1:.1f} {ty + 2.2:.1f} H{tcx + 3.1:.1f} L{tcx:.1f} {ty + 6.2:.1f} Z" fill="{PINK}"/>')
+
+    # x-axis ticks
+    for d in sorted(set([1, 5, 10, 15, 20, 25, last_day])):
+        if d > last_day:
+            continue
+        cx = CH_X0 + (d - 0.5) * day_step
+        tick_col = PINK if d == tday else S2
+        scene1 += f'<text x="{cx:.1f}" y="{CH_BOT + 12.4}" text-anchor="middle" font-size="6.2" fill="{tick_col}">{d}</text>'
+
+    # footer keeps the live last-year contributions + repository totals visible
+    scene1 += (f'<text x="{RX}" y="342" font-size="8.2" xml:space="preserve">'
+               f'<tspan fill="{PINK}">●</tspan><tspan fill="{TEXT}" font-weight="700"> {CONTRIB}</tspan>'
+               f'<tspan fill="{OVER1}"> contributions</tspan></text>'
+               f'<text x="962" y="342" text-anchor="end" font-size="8.2" xml:space="preserve">'
+               f'<tspan fill="{BLUE}">●</tspan><tspan fill="{TEXT}" font-weight="700"> {REPOS}</tspan>'
+               f'<tspan fill="{OVER1}"> repositories</tspan></text>')
 
     scene1 += tile(402, 372, 584, 194)
     scene1 += wtitle(402, 396, 584, "cava", "now playing · laut.fm", PINK)
@@ -693,7 +816,8 @@ def build(mode="cycle"):
   <linearGradient id="focus" x1="14" y1="62" x2="392" y2="566" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{MAUVE}"/><stop offset=".45" stop-color="{PINK}"/><stop offset=".75" stop-color="{BLUE}"/><stop offset="1" stop-color="{TEAL}"/></linearGradient>
   <linearGradient id="ag" x1="38" y1="132" x2="38" y2="465" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{ROSEWATER}"/><stop offset=".35" stop-color="{PINK}"/><stop offset=".68" stop-color="{MAUVE}"/><stop offset="1" stop-color="{BLUE}"/></linearGradient>
   <linearGradient id="cava" x1="424" y1="0" x2="962" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{PINK}"/><stop offset=".38" stop-color="{MAUVE}"/><stop offset=".72" stop-color="{BLUE}"/><stop offset="1" stop-color="{SKY}"/></linearGradient>
-  <linearGradient id="spark" x1="770" y1="0" x2="962" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{MAUVE}"/><stop offset=".55" stop-color="{PINK}"/><stop offset="1" stop-color="{BLUE}"/></linearGradient>
+  <linearGradient id="bars" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="{MAUVE}"/><stop offset=".55" stop-color="{PINK}"/><stop offset="1" stop-color="{LAVENDER}"/></linearGradient>
+  <pattern id="dots" width="2" height="2" patternUnits="userSpaceOnUse"><rect width="2" height="2" fill="{MAUVE}" fill-opacity=".26"/><circle cx=".7" cy=".7" r=".55" fill="{PINK}" fill-opacity=".95"/></pattern>
   <linearGradient id="logo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{MAUVE}"/><stop offset=".55" stop-color="{PINK}"/><stop offset="1" stop-color="{BLUE}"/></linearGradient>
   <linearGradient id="art" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{PINK}"/><stop offset=".5" stop-color="{MAUVE}"/><stop offset="1" stop-color="{BLUE}"/></linearGradient>
   <pattern id="grid" width="34" height="34" patternUnits="userSpaceOnUse"><path d="M34 0H0V34" fill="none" stroke="{TEXT}" stroke-opacity=".035"/></pattern>
