@@ -807,20 +807,19 @@ def build(mode="cycle"):
     scene1 += tile(14, 62, 378, 504, active=True)
     scene1 += wtitle(14, 86, 378, "portrait.ascii", "kitty · zsh")
     scene1 += f'<line x1="30" y1="98" x2="376" y2="98" stroke="{TEXT}" stroke-opacity=".07"/>'
-    scene1 += art_lines(43, 118, 320, 320)
-    scene1 += (f'<text x="38" y="466" font-size="11.8" xml:space="preserve"><tspan fill="{GREEN}">$</tspan>'
+    scene1 += art_lines(51, 114, 304, 304)
+    scene1 += (f'<text x="38" y="446" font-size="11.8" xml:space="preserve"><tspan fill="{GREEN}">$</tspan>'
                f'<tspan fill="{PINK}"> whoami</tspan><tspan x="110" fill="{TEXT}" font-weight="700">manmoymondal</tspan></text>'
-               f'<rect class="cur" x="198" y="454.5" width="7" height="13" rx="1" fill="{MAUVE}"/>')
-    scene1 += (f'<text x="38" y="492" font-size="11.8" xml:space="preserve"><tspan fill="{GREEN}">$</tspan>'
+               f'<rect class="cur" x="198" y="434.5" width="7" height="13" rx="1" fill="{MAUVE}"/>')
+    scene1 += (f'<text x="38" y="471" font-size="11.8" xml:space="preserve"><tspan fill="{GREEN}">$</tspan>'
                f'<tspan fill="{PINK}"> cat contact.txt</tspan></text>'
-               + app_icon("x", 38, 505.5)
-               + app_icon("github", 164, 505.5)
-               + app_icon("gmail", 38, 526.5)
-               + f'<text x="56" y="516" font-size="10.2" xml:space="preserve">'
-               f'<tspan fill="{SKY}">{esc(X_URL)}</tspan>'
-               f'<tspan x="155" fill="{S2}">·</tspan>'
-               f'<tspan x="182" fill="{BLUE}">{esc(GH)}</tspan></text>'
-               f'<text x="56" y="537" font-size="10.2" fill="{MAUVE}">{esc(EMAIL)}</text>')
+               f'<path d="M35 485.5 V527 Q35 534 42 534" fill="none" stroke="{S1}" stroke-width="1.15" stroke-linecap="round"/>'
+               + app_icon("x", 44, 485.5)
+               + app_icon("github", 44, 506.5)
+               + app_icon("gmail", 44, 527.5)
+               + f'<text x="62" y="496" font-size="10.2" fill="{SKY}">{esc(X_URL)}</text>'
+               f'<text x="62" y="517" font-size="10.2" fill="{BLUE}">{esc(GH)}</text>'
+               f'<text x="62" y="538" font-size="10.2" fill="{MAUVE}">{esc(EMAIL)}</text>')
 
     # fastfetch tile — "Recruiter pack": positioning, status, live daily activity graph
     scene1 += tile(402, 62, 584, 300)
@@ -1212,20 +1211,19 @@ def build_mobile(mode):
         scene += tile(12, 58, 416, 352, active=True)
         scene += wtitle(12, 80, 416, "portrait.ascii", "kitty · zsh")
         scene += f'<line x1="28" y1="92" x2="412" y2="92" stroke="{TEXT}" stroke-opacity=".07"/>'
-        scene += art_lines(125, 102, 190, 190)
-        scene += (f'<text x="28" y="318" font-size="12.6" xml:space="preserve"><tspan fill="{GREEN}">$</tspan>'
+        scene += art_lines(133, 100, 174, 174)
+        scene += (f'<text x="28" y="302" font-size="12.6" xml:space="preserve"><tspan fill="{GREEN}">$</tspan>'
                   f'<tspan fill="{PINK}"> whoami</tspan><tspan fill="{TEXT}" font-weight="700"> manmoymondal</tspan></text>'
-                  f'<rect class="cur" x="190" y="306.5" width="7" height="13.8" rx="1" fill="{MAUVE}"/>'
-                  f'<text x="28" y="344" font-size="11.8" xml:space="preserve"><tspan fill="{GREEN}">$</tspan>'
+                  f'<rect class="cur" x="190" y="290.5" width="7" height="13.8" rx="1" fill="{MAUVE}"/>'
+                  f'<text x="28" y="328" font-size="11.8" xml:space="preserve"><tspan fill="{GREEN}">$</tspan>'
                   f'<tspan fill="{PINK}"> cat contact.txt</tspan></text>'
-                  + app_icon("x", 28, 358.5, 12.6)
-                  + app_icon("github", 154, 358.5, 12.6)
-                  + app_icon("gmail", 28, 380.5, 12.6)
-                  + f'<text x="46" y="369" font-size="10.2" xml:space="preserve">'
-                  f'<tspan fill="{SKY}">{esc(X_URL)}</tspan>'
-                  f'<tspan x="145" fill="{S2}">·</tspan>'
-                  f'<tspan x="172" fill="{BLUE}">{esc(GH)}</tspan></text>'
-                  f'<text x="46" y="391" font-size="10.2" fill="{MAUVE}">{esc(EMAIL)}</text>')
+                  f'<path d="M24 342.5 V384 Q24 389 31 389" fill="none" stroke="{S1}" stroke-width="1.15" stroke-linecap="round"/>'
+                  + app_icon("x", 34, 342.5, 12.6)
+                  + app_icon("github", 34, 362.5, 12.6)
+                  + app_icon("gmail", 34, 382.5, 12.6)
+                  + f'<text x="52" y="353" font-size="10.2" fill="{SKY}">{esc(X_URL)}</text>'
+                  f'<text x="52" y="373" font-size="10.2" fill="{BLUE}">{esc(GH)}</text>'
+                  f'<text x="52" y="393" font-size="10.2" fill="{MAUVE}">{esc(EMAIL)}</text>')
 
         scene += '<g transform="translate(0 8)">'
         scene += tile(12, 414, 416, 548)
