@@ -882,6 +882,28 @@ def build(mode="cycle"):
                f'<tspan fill="{BLUE}">●</tspan><tspan fill="{TEXT}" font-weight="700"> {REPOS}</tspan>'
                f'<tspan fill="{OVER1}"> repositories</tspan></text>')
 
+    # compact selected-work glimpse on the landing pane
+    scene1 += tile(402, 372, 584, 194)
+    scene1 += wtitle(402, 396, 584, "projects", "selected work · 03", YELLOW)
+    scene1 += f'<line x1="418" y1="406" x2="970" y2="406" stroke="{TEXT}" stroke-opacity=".07"/>'
+    glimpse = [
+        (YELLOW, "EduCore", "full-stack LMS · Express · Prisma · PostgreSQL"),
+        (GREEN, "MergeMates", "dev matchmaking · Node · MongoDB · Redis"),
+        (PEACH, "TgFileToLinkBot", "Telegram file-to-link bot · Rust · systems"),
+    ]
+    for i, (col, name, desc) in enumerate(glimpse):
+        gy = 416 + i * 48
+        cy = gy + 21
+        meta = (f'<text x="958" y="{cy + 4.6:.1f}" text-anchor="end" font-size="14" fill="{BLUE}">↗</text>'
+                if i < 2 else
+                f'<text x="958" y="{cy + 3.4:.1f}" text-anchor="end" font-size="9.2" font-weight="700" letter-spacing=".8" fill="{PEACH}">wip</text>')
+        scene1 += (f'<rect x="418" y="{gy}" width="552" height="42" rx="8" fill="{BASE}" fill-opacity=".55" '
+                   f'stroke="{S0}" stroke-width=".8"/>'
+                   f'<circle cx="432" cy="{cy}" r="2.8" fill="{col}"/>'
+                   f'<text x="446" y="{cy + 4.2:.1f}" font-size="12.4" font-weight="700" fill="{TEXT}">{esc(name)}</text>'
+                   f'<text x="590" y="{cy + 3.7:.1f}" font-size="10.4" fill="{SUB1}">{esc(desc)}</text>'
+                   + meta)
+
     # ================= WORKSPACE 2 — tech stack =================
     toml_lines = build_toml()
 
@@ -1240,6 +1262,27 @@ def build_mobile(mode):
                   f'<text x="412" y="940" text-anchor="end" font-size="9.6" xml:space="preserve">'
                   f'<tspan fill="{BLUE}">●</tspan><tspan fill="{TEXT}" font-weight="700"> {REPOS}</tspan>'
                   f'<tspan fill="{OVER1}"> repositories</tspan></text>')
+
+        # compact selected-work glimpse on the mobile landing pane
+        scene += tile(12, 974, 416, 190)
+        scene += wtitle(12, 996, 416, "projects", "selected work · 03", YELLOW)
+        scene += f'<line x1="28" y1="1008" x2="412" y2="1008" stroke="{TEXT}" stroke-opacity=".07"/>'
+        glimpse = [
+            (YELLOW, "EduCore", "full-stack LMS · Express · Prisma · PostgreSQL"),
+            (GREEN, "MergeMates", "dev matchmaking · Node · MongoDB · Redis"),
+            (PEACH, "TgFileToLinkBot", "Telegram file-to-link bot · Rust · systems"),
+        ]
+        for i, (col, name, desc) in enumerate(glimpse):
+            gy = 1018 + i * 47
+            meta = (f'<text x="398" y="{gy + 16.8:.1f}" text-anchor="end" font-size="13" fill="{BLUE}">↗</text>'
+                    if i < 2 else
+                    f'<text x="398" y="{gy + 16:.1f}" text-anchor="end" font-size="9.2" font-weight="700" letter-spacing=".8" fill="{PEACH}">wip</text>')
+            scene += (f'<rect x="28" y="{gy}" width="384" height="40" rx="8" fill="{BASE}" fill-opacity=".55" '
+                      f'stroke="{S0}" stroke-width=".8"/>'
+                      f'<circle cx="42" cy="{gy + 12}" r="2.6" fill="{col}"/>'
+                      f'<text x="54" y="{gy + 16.3:.1f}" font-size="12" font-weight="700" fill="{TEXT}">{esc(name)}</text>'
+                      f'<text x="54" y="{gy + 29.5:.1f}" font-size="9.6" fill="{SUB1}">{esc(desc)}</text>'
+                      + meta)
 
         scene += '</g>'
 
