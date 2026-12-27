@@ -440,10 +440,17 @@ def stats():
             cur = datetime.now(ZoneInfo(TZ)).date()
             if days.get(cur.isoformat(), 0) == 0:
                 cur -= timedelta(days=1)  # today may still be empty
-            streak = 0
-            while days.get(cur.isoformat(), 0) > 0:
-                streak += 1
-                cur -= timedelta(days=1)
+            longest = run = 0
+            prev = None
+            for ds in sorted(days):
+                dval = date.fromisoformat(ds)
+                if days[ds] > 0:
+                    run = run + 1 if prev and dval == prev + timedelta(days=1) else 1
+                    longest = max(longest, run)
+                else:
+                    run = 0
+                prev = dval
+            streak = longest
             weekly = [sum(d["contributionCount"] for d in w["contributionDays"]) for w in cal["weeks"]]
             return cal["totalContributions"], streak, weekly[-12:], days
         except Exception as e:
@@ -463,10 +470,16 @@ def stats():
             sunday = dt - timedelta(days=(dt.weekday() + 1) % 7)
             weeks[sunday] = weeks.get(sunday, 0) + d["count"]
         cur = today if days.get(today, 0) > 0 else today - timedelta(days=1)
-        streak = 0
-        while days.get(cur, 0) > 0:
-            streak += 1
-            cur -= timedelta(days=1)
+        longest = run = 0
+        prev = None
+        for dt in sorted(days):
+            if days[dt] > 0:
+                run = run + 1 if prev and dt == prev + timedelta(days=1) else 1
+                longest = max(longest, run)
+            else:
+                run = 0
+            prev = dt
+        streak = longest
         weekly = [weeks[k] for k in sorted(weeks)][-12:]
         total = int(data.get("total", {}).get("lastYear", sum(days.values())))
         return total, streak, weekly, {k.isoformat(): v for k, v in days.items()}
@@ -778,11 +791,11 @@ def build(mode="cycle"):
     scene1 += f'<line x1="418" y1="98" x2="970" y2="98" stroke="{TEXT}" stroke-opacity=".07"/>'
     scene1 += (f'<text x="426" y="123" font-size="13" xml:space="preserve"><tspan fill="{GREEN}">$</tspan>'
                f'<tspan fill="{PINK}"> fastfetch</tspan></text>'
-               f'<text x="426" y="146" font-size="15.8" font-weight="700" fill="{TEXT}">manmoy<tspan fill="{MAUVE}">@linux</tspan></text>'
-               f'<text x="426" y="165" font-size="12.6" fill="{SUB1}">Backend systems, APIs to the metal.</text>')
+               f'<text x="426" y="146" font-size="13.2" font-weight="700" xml:space="preserve"><tspan fill="{TEXT}">manmoymondal</tspan><tspan fill="{MAUVE}"> :: backend developer</tspan></text>'
+               f'<text x="426" y="165" font-size="11.8" xml:space="preserve"><tspan fill="{S2}">└─</tspan><tspan fill="{SUB1}"> building APIs and AI agents</tspan><tspan fill="{MAUVE}">_</tspan></text>')
     tree_rows = [
         ("role", ROLE, TEXT, False),
-        ("focus", "systems · bots · tooling", TEXT, False),
+        ("focus", "APIs · auth · databases", TEXT, False),
         ("status", "open to internships", GREEN, True),
     ]
     for i, (k, v, col, dot) in enumerate(tree_rows):
@@ -802,14 +815,13 @@ def build(mode="cycle"):
     ycap = nice_max(md["best"])
     scene1 += f'<line x1="700" y1="108" x2="700" y2="344" stroke="{S0}"/>'
     scene1 += (f'<text x="{RX}" y="118" font-size="9.4" font-weight="700" letter-spacing="1.4" fill="{SUB1}">ACTIVITY</text>'
-               f'<text x="962" y="118" text-anchor="end" font-size="8.6" fill="{OVER1}">daily · {md["label"]}</text>')
+               f'<text x="962" y="118" text-anchor="end" font-size="8.6" fill="{OVER1}">{md["label"]}</text>')
 
     best_lab = f"BEST {md['best_label']}" if md["best"] > 0 else "BEST DAY"
     stat_cells = [
-        (str(md["total"]), "THIS MONTH"),
-        (str(md["best"]), best_lab),
+        (str(CONTRIB), "CONTRIBUTIONS"),
         (str(md["active"]), "ACTIVE DAYS"),
-        (f"{STREAK}d", "STREAK"),
+        (str(max(STREAK, 0)) + "d", "MAX STREAK"),
     ]
     cell_w = RW / len(stat_cells)
     for i, (num, label) in enumerate(stat_cells):
@@ -878,16 +890,22 @@ def build(mode="cycle"):
     scene1 += wtitle(402, 396, 584, "projects", "selected work · 03", YELLOW)
     scene1 += f'<line x1="418" y1="406" x2="970" y2="406" stroke="{TEXT}" stroke-opacity=".07"/>'
     glimpse = [
+        (PINK, "Sentinel-IAM", "passkeys · TOTP · RBAC"),
         (YELLOW, "EduCore", "full-stack LMS · Express · Prisma · PostgreSQL"),
-        (GREEN, "DevTinder", "developer dating app · MERN · matchmaking"),
-        (SKY, "Sentinel-IAM", "identity & access · security · IAM"),
+        (GREEN, "DevTinder", "developer matching app · MERN · matchmaking"),
     ]
     for i, (col, name, desc) in enumerate(glimpse):
         gy = 416 + i * 48
         cy = gy + 21
         meta = f'<text x="958" y="{cy + 4.6:.1f}" text-anchor="end" font-size="14" fill="{BLUE}">↗</text>' 
+        sentinel_border = (
+            f'<rect x="416" y="{gy - 2}" width="556" height="46" rx="10" fill="none" '
+            f'stroke="url(#projectGlow)" stroke-width="2.2" opacity=".92" filter="url(#soft)"/>'
+            if i == 0 else ""
+        )
+        scene1 += sentinel_border
         scene1 += (f'<rect x="418" y="{gy}" width="552" height="42" rx="8" fill="{BASE}" fill-opacity=".55" '
-                   f'stroke="{S0}" stroke-width=".8"/>'
+                   f'stroke="{PINK if i == 0 else S0}" stroke-width="{1.2 if i == 0 else .8}"/>'
                    f'<circle cx="432" cy="{cy}" r="2.8" fill="{col}"/>'
                    f'<text x="446" y="{cy + 4.2:.1f}" font-size="12.4" font-weight="700" fill="{TEXT}">{esc(name)}</text>'
                    f'<text x="590" y="{cy + 3.7:.1f}" font-size="10.4" fill="{SUB1}">{esc(desc)}</text>'
@@ -974,22 +992,24 @@ def build(mode="cycle"):
                f'<rect class="cur" x="48" y="526.5" width="7" height="13" rx="1" fill="{MAUVE}"/>'
                f'<text x="368" y="538" text-anchor="end" font-size="9.2" fill="{OVER1}">{total_repos} public repos · {original_repos} original</text>')
 
-    # EduCore — featured project
+    # Sentinel-IAM — top pinned project
     scene3 += tile(402, 62, 584, 256)
-    scene3 += wtitle(402, 86, 584, "EduCore", "featured · public", YELLOW)
+    scene3 += wtitle(402, 86, 584, "Sentinel-IAM", "pinned · security", PINK)
     scene3 += f'<line x1="418" y1="98" x2="970" y2="98" stroke="{TEXT}" stroke-opacity=".07"/>'
-    scene3 += (f'<text x="428" y="146" font-size="26" font-weight="700" fill="{TEXT}">EduCore</text>'
+    scene3 += (f'<rect x="400" y="60" width="588" height="260" rx="15" fill="none" '
+               f'stroke="url(#projectGlow)" stroke-width="2.4" opacity=".82" filter="url(#soft)"/>'
+               f'<text x="428" y="146" font-size="26" font-weight="700" fill="{TEXT}">Sentinel-IAM</text>'
                f'<text x="962" y="144" text-anchor="end" font-size="16" fill="{BLUE}">↗</text>'
-               f'<text x="428" y="172" font-size="12.2" fill="{SUB1}">Full-stack learning management platform</text>'
-               f'<text x="428" y="190" font-size="11.6" fill="{SUB0}">Student · Instructor · Admin portals · JWT auth · courses</text>'
-               f'<text x="428" y="207" font-size="11.6" fill="{SUB0}">Express + Prisma + PostgreSQL · video &amp; PDF lessons</text>'
+               f'<text x="428" y="172" font-size="12.2" fill="{SUB1}">Authentication and identity security platform</text>'
+               f'<text x="428" y="190" font-size="11.6" fill="{SUB0}">Passkey-first login · account security · authorization</text>'
+               f'<text x="428" y="207" font-size="11.6" fill="{SUB0}">Verification flows for modern identity systems</text>'
                f'<text x="428" y="234" font-size="9.2" font-weight="700" letter-spacing="1.4" fill="{OVER1}">STACK</text>')
     px = 428
-    for lab, col in [("JavaScript", YELLOW), ("Express", GREEN), ("Prisma", MAUVE), ("PostgreSQL", BLUE), ("JWT", RED), ("Tailwind", SKY)]:
-        s, w = pill(px, 244, lab, col, h=26, size=10.2)
-        scene3 += s
+    for lab, col in [("Passkeys", PINK), ("TOTP", MAUVE), ("RBAC", TEAL), ("Auth", SKY), ("Security", RED)]:
+        sw, w = pill(px, 244, lab, col, h=26, size=10.2)
+        scene3 += sw
         px += w + 7
-    scene3 += f'<text x="428" y="296" font-size="10.6" fill="{BLUE}">↗ github.com/manmoymondal/EduCore</text>'
+    scene3 += f'<text x="428" y="296" font-size="10.6" fill="{BLUE}">↗ github.com/manmoymondal/Sentinel-IAM</text>'
 
     # DevTinder / MergeMates
     scene3 += tile(402, 328, 287, 238)
@@ -1049,6 +1069,7 @@ def build(mode="cycle"):
   <pattern id="dots" width="2" height="2" patternUnits="userSpaceOnUse"><rect width="2" height="2" fill="{MAUVE}" fill-opacity=".26"/><circle cx=".7" cy=".7" r=".55" fill="{PINK}" fill-opacity=".95"/></pattern>
   <linearGradient id="logo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{MAUVE}"/><stop offset=".55" stop-color="{PINK}"/><stop offset="1" stop-color="{BLUE}"/></linearGradient>
   <linearGradient id="portraitInk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{MAUVE}"/><stop offset="1" stop-color="{LAVENDER}"/></linearGradient>
+  <linearGradient id="projectGlow" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{PINK}"/><stop offset="1" stop-color="{TEAL}"/></linearGradient>
   <pattern id="grid" width="34" height="34" patternUnits="userSpaceOnUse"><path d="M34 0H0V34" fill="none" stroke="{TEXT}" stroke-opacity=".035"/></pattern>
   <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter>
   <clipPath id="card"><rect width="{W}" height="{H}" rx="22"/></clipPath>
@@ -1162,11 +1183,11 @@ def build_mobile(mode):
         scene += f'<line x1="28" y1="448" x2="412" y2="448" stroke="{TEXT}" stroke-opacity=".07"/>'
         scene += (f'<text x="30" y="472" font-size="13" xml:space="preserve"><tspan fill="{GREEN}">$</tspan>'
                   f'<tspan fill="{PINK}"> fastfetch</tspan></text>'
-                  f'<text x="30" y="495" font-size="15.6" font-weight="700" fill="{TEXT}">manmoy<tspan fill="{MAUVE}">@linux</tspan></text>'
-                  f'<text x="30" y="514" font-size="12.2" fill="{SUB1}">Backend systems, APIs to the metal.</text>')
+                  f'<text x="30" y="495" font-size="11.6" font-weight="700" xml:space="preserve"><tspan fill="{TEXT}">manmoymondal</tspan><tspan fill="{MAUVE}"> :: backend developer</tspan></text>'
+                  f'<text x="30" y="514" font-size="11.2" xml:space="preserve"><tspan fill="{S2}">└─</tspan><tspan fill="{SUB1}"> building APIs and AI agents</tspan><tspan fill="{MAUVE}">_</tspan></text>')
         tree_rows = [
             ("role", ROLE, TEXT, False),
-            ("focus", "systems · bots · tooling", TEXT, False),
+            ("focus", "APIs · auth · databases", TEXT, False),
             ("status", "open to internships", GREEN, True),
         ]
         for i, (k, v, col, dot) in enumerate(tree_rows):
@@ -1179,13 +1200,12 @@ def build_mobile(mode):
                 scene += f'<circle cx="102" cy="{yy - 3.8}" r="2.8" fill="{GREEN}"/>'
         scene += f'<line x1="28" y1="614" x2="412" y2="614" stroke="{S0}"/>'
         scene += (f'<text x="28" y="636" font-size="9.4" font-weight="700" letter-spacing="1.4" fill="{SUB1}">ACTIVITY</text>'
-                  f'<text x="412" y="636" text-anchor="end" font-size="8.6" fill="{OVER1}">daily · {md["label"]}</text>')
+                  f'<text x="412" y="636" text-anchor="end" font-size="8.6" fill="{OVER1}">{md["label"]}</text>')
         best_lab = f"BEST {md['best_label']}" if md["best"] > 0 else "BEST DAY"
         stat_cells = [
-            (str(md["total"]), "THIS MONTH"),
-            (str(md["best"]), best_lab),
+            (str(CONTRIB), "CONTRIBUTIONS"),
             (str(md["active"]), "ACTIVE DAYS"),
-            (f"{STREAK}d", "STREAK"),
+            (str(max(STREAK, 0)) + "d", "MAX STREAK"),
         ]
         cell_w = 384 / len(stat_cells)
         for i, (num, label) in enumerate(stat_cells):
@@ -1249,15 +1269,21 @@ def build_mobile(mode):
         scene += wtitle(12, 996, 416, "projects", "selected work · 03", YELLOW)
         scene += f'<line x1="28" y1="1008" x2="412" y2="1008" stroke="{TEXT}" stroke-opacity=".07"/>'
         glimpse = [
+            (PINK, "Sentinel-IAM", "passkeys · TOTP · RBAC"),
             (YELLOW, "EduCore", "full-stack LMS · Express · Prisma · PostgreSQL"),
-            (GREEN, "DevTinder", "developer dating app · MERN · matchmaking"),
-            (SKY, "Sentinel-IAM", "identity & access · security · IAM"),
+            (GREEN, "DevTinder", "developer matching app · MERN · matchmaking"),
         ]
         for i, (col, name, desc) in enumerate(glimpse):
             gy = 1018 + i * 47
             meta = f'<text x="398" y="{gy + 16.8:.1f}" text-anchor="end" font-size="13" fill="{BLUE}">↗</text>' 
+            sentinel_border = (
+                f'<rect x="26" y="{gy - 2}" width="388" height="44" rx="10" fill="none" '
+                f'stroke="url(#projectGlow)" stroke-width="2" opacity=".92" filter="url(#soft)"/>'
+                if i == 0 else ""
+            )
+            scene += sentinel_border
             scene += (f'<rect x="28" y="{gy}" width="384" height="40" rx="8" fill="{BASE}" fill-opacity=".55" '
-                      f'stroke="{S0}" stroke-width=".8"/>'
+                      f'stroke="{PINK if i == 0 else S0}" stroke-width="{1.2 if i == 0 else .8}"/>'
                       f'<circle cx="42" cy="{gy + 12}" r="2.6" fill="{col}"/>'
                       f'<text x="54" y="{gy + 16.3:.1f}" font-size="12" font-weight="700" fill="{TEXT}">{esc(name)}</text>'
                       f'<text x="54" y="{gy + 29.5:.1f}" font-size="9.6" fill="{SUB1}">{esc(desc)}</text>'
@@ -1346,9 +1372,29 @@ def build_mobile(mode):
                   f'<rect class="cur" x="40" y="488.5" width="7" height="13" rx="1" fill="{MAUVE}"/>'
                   f'<text x="412" y="500" text-anchor="end" font-size="9.2" fill="{OVER1}">{total_repos} public repos · {original_repos} original</text>')
 
-        # EduCore
+        # Sentinel-IAM — top pinned project
         scene += tile(12, 540, 416, 252)
-        scene += wtitle(12, 562, 416, "EduCore", "featured · public", YELLOW)
+        scene += wtitle(12, 562, 416, "Sentinel-IAM", "pinned · security", PINK)
+        scene += f'<line x1="28" y1="574" x2="412" y2="574" stroke="{TEXT}" stroke-opacity=".07"/>'
+        scene += (f'<rect x="10" y="538" width="420" height="256" rx="15" fill="none" '
+                  f'stroke="url(#projectGlow)" stroke-width="2.2" opacity=".82" filter="url(#soft)"/>'
+                  f'<text x="30" y="606" font-size="24" font-weight="700" fill="{TEXT}">Sentinel-IAM</text>'
+                  f'<text x="412" y="604" text-anchor="end" font-size="16" fill="{BLUE}">↗</text>'
+                  f'<text x="30" y="628" font-size="12" fill="{SUB1}">Authentication and identity security</text>'
+                  f'<text x="30" y="648" font-size="11.4" fill="{SUB0}">Passkey-first login · TOTP · RBAC</text>'
+                  f'<text x="30" y="666" font-size="11.4" fill="{SUB0}">Account security and authorization flows</text>'
+                  f'<text x="30" y="690" font-size="9.2" font-weight="700" letter-spacing="1.4" fill="{OVER1}">STACK</text>')
+        px = 30
+        for lab, col in [("Passkeys", PINK), ("TOTP", MAUVE), ("RBAC", TEAL), ("Auth", SKY)]:
+            sp, w = pill(px, 698, lab, col, h=24, size=10.2)
+            scene += sp
+            px += w + 6
+        scene += f'<text x="30" y="774" font-size="10.6" fill="{BLUE}">↗ github.com/manmoymondal/Sentinel-IAM</text>'
+
+
+        # EduCore
+        scene += tile(12, 804, 416, 230)
+        scene += wtitle(12, 826, 416, "EduCore", "featured · public", YELLOW)
         scene += f'<line x1="28" y1="574" x2="412" y2="574" stroke="{TEXT}" stroke-opacity=".07"/>'
         scene += (f'<text x="30" y="606" font-size="24" font-weight="700" fill="{TEXT}">EduCore</text>'
                   f'<text x="412" y="604" text-anchor="end" font-size="16" fill="{BLUE}">↗</text>'
@@ -1413,6 +1459,7 @@ def build_mobile(mode):
   <linearGradient id="logo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{MAUVE}"/><stop offset=".55" stop-color="{PINK}"/><stop offset="1" stop-color="{BLUE}"/></linearGradient>
   <linearGradient id="art" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{PINK}"/><stop offset=".5" stop-color="{MAUVE}"/><stop offset="1" stop-color="{BLUE}"/></linearGradient>
   <linearGradient id="portraitInk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{MAUVE}"/><stop offset="1" stop-color="{LAVENDER}"/></linearGradient>
+  <linearGradient id="projectGlow" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{PINK}"/><stop offset="1" stop-color="{TEAL}"/></linearGradient>
   <pattern id="grid" width="34" height="34" patternUnits="userSpaceOnUse"><path d="M34 0H0V34" fill="none" stroke="{TEXT}" stroke-opacity=".035"/></pattern>
   <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter>
   <clipPath id="card"><rect width="{W}" height="{H}" rx="22"/></clipPath>
