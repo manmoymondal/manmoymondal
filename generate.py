@@ -787,25 +787,21 @@ def build(mode="cycle"):
 
     # fastfetch tile — "Recruiter pack": positioning, status, live daily activity graph
     scene1 += tile(402, 62, 584, 300)
-    scene1 += wtitle(402, 86, 584, "fastfetch", "catppuccin · mocha", BLUE)
+    scene1 += wtitle(402, 86, 584, "about.txt", "profile · backend", BLUE)
     scene1 += f'<line x1="418" y1="98" x2="970" y2="98" stroke="{TEXT}" stroke-opacity=".07"/>'
     scene1 += (f'<text x="426" y="123" font-size="13" xml:space="preserve"><tspan fill="{GREEN}">$</tspan>'
-               f'<tspan fill="{PINK}"> fastfetch</tspan></text>'
+               f'<tspan fill="{PINK}"> cat about.txt</tspan></text>'
                f'<text x="426" y="146" font-size="13.2" font-weight="700" xml:space="preserve"><tspan fill="{TEXT}">manmoymondal</tspan><tspan fill="{MAUVE}"> :: backend developer</tspan></text>'
                f'<text x="426" y="165" font-size="11.8" xml:space="preserve"><tspan fill="{S2}">└─</tspan><tspan fill="{SUB1}"> building APIs and AI agents</tspan><tspan fill="{MAUVE}">_</tspan></text>')
-    tree_rows = [
-        ("role", ROLE, TEXT, False),
-        ("focus", "APIs · auth · databases", TEXT, False),
-        ("status", "open to internships", GREEN, True),
-    ]
-    for i, (k, v, col, dot) in enumerate(tree_rows):
-        yy = 192 + i * 21
-        g = "└─" if i == len(tree_rows) - 1 else "├─"
-        scene1 += (f'<text x="428" y="{yy}" font-size="12.6" fill="{S2}">{g}</text>'
-                   f'<text x="446" y="{yy}" font-size="13" fill="{MAUVE}">{k}</text>'
-                   f'<text x="510" y="{yy}" font-size="13" fill="{col}">{esc(v)}</text>')
-        if dot:
-            scene1 += f'<circle cx="500" cy="{yy - 3.8}" r="2.8" fill="{GREEN}"/>'
+    scene1 += f'<path d="M428 194 V300 M428 204 H438 M428 244 H438 M428 284 H438" fill="none" stroke="{S1}" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>'
+    scene1 += (f'<text x="446" y="198" font-size="9.4" font-weight="700" letter-spacing="1.2" fill="{MAUVE}">WHAT I BUILD</text>'
+               f'<text x="446" y="218" font-size="12.2" fill="{TEXT}">Secure APIs · IAM · AI agents</text>'
+               f'<text x="446" y="238" font-size="9.4" font-weight="700" letter-spacing="1.2" fill="{BLUE}">HOW I WORK</text>'
+               f'<text x="446" y="258" font-size="12.2" fill="{SUB1}">Backend-first · system design · PostgreSQL</text>'
+               f'<text x="446" y="278" font-size="9.4" font-weight="700" letter-spacing="1.2" fill="{PINK}">NOW</text>'
+               f'<text x="446" y="298" font-size="12.2" fill="{TEXT}">Sentinel-IAM · Agentic AI</text>'
+               f'<circle cx="432" cy="306.2" r="3" fill="{GREEN}"/>'
+               f'<text x="442" y="310" font-size="12.2" fill="{GREEN}">Open to internships</text>')
 
     # activity graph — daily current-month bars, dotted history + solid peak/today
     RX, RW, CH_X0, CH_X1 = 716, 246, 736, 962
@@ -819,7 +815,7 @@ def build(mode="cycle"):
 
     best_lab = f"BEST {md['best_label']}" if md["best"] > 0 else "BEST DAY"
     stat_cells = [
-        (str(CONTRIB), "CONTRIBUTIONS"),
+        (str(md["total"]), "THIS MONTH"),
         (str(md["active"]), "ACTIVE DAYS"),
         (str(max(STREAK, 0)) + "d", "MAX STREAK"),
     ]
@@ -880,7 +876,7 @@ def build(mode="cycle"):
     # footer keeps the live last-year contributions + repository totals visible
     scene1 += (f'<text x="{RX}" y="343" font-size="9.6" xml:space="preserve">'
                f'<tspan fill="{PINK}">●</tspan><tspan fill="{TEXT}" font-weight="700"> {CONTRIB}</tspan>'
-               f'<tspan fill="{OVER1}"> contributions</tspan></text>'
+               f'<tspan fill="{OVER1}"> total contributions</tspan></text>'
                f'<text x="962" y="343" text-anchor="end" font-size="9.6" xml:space="preserve">'
                f'<tspan fill="{BLUE}">●</tspan><tspan fill="{TEXT}" font-weight="700"> {REPOS}</tspan>'
                f'<tspan fill="{OVER1}"> repositories</tspan></text>')
@@ -892,7 +888,7 @@ def build(mode="cycle"):
     glimpse = [
         (PINK, "Sentinel-IAM", "passkeys · TOTP · RBAC"),
         (YELLOW, "EduCore", "full-stack LMS · Express · Prisma · PostgreSQL"),
-        (GREEN, "DevTinder", "developer matching app · MERN · matchmaking"),
+        (GREEN, "DevTinder", "developer matching app · MERN"),
     ]
     for i, (col, name, desc) in enumerate(glimpse):
         gy = 416 + i * 48
@@ -1095,7 +1091,7 @@ def build(mode="cycle"):
 
   {scenes}
 
-  <text x="500" y="640" text-anchor="middle" font-size="9.4" letter-spacing="2.2" fill="{S2}">BUILDING THINGS FOR THE TERMINAL</text>
+  <text x="500" y="640" text-anchor="middle" font-size="9.4" letter-spacing="2.2" fill="{S2}">BUILDING WHAT RUNS BEHIND THE SCREEN</text>
 </g>
 </svg>'''
     return svg
@@ -1179,31 +1175,27 @@ def build_mobile(mode):
 
         scene += '<g transform="translate(0 8)">'
         scene += tile(12, 414, 416, 548)
-        scene += wtitle(12, 436, 416, "fastfetch", "catppuccin · mocha", BLUE)
-        scene += f'<line x1="28" y1="448" x2="412" y2="448" stroke="{TEXT}" stroke-opacity=".07"/>'
+        scene += wtitle(12, 436, 416, "about.txt", "profile · backend", BLUE)
+        scene += f'<line x1="28" y="448" x2="412" y2="448" stroke="{TEXT}" stroke-opacity=".07"/>'
         scene += (f'<text x="30" y="472" font-size="13" xml:space="preserve"><tspan fill="{GREEN}">$</tspan>'
-                  f'<tspan fill="{PINK}"> fastfetch</tspan></text>'
+                  f'<tspan fill="{PINK}"> cat about.txt</tspan></text>'
                   f'<text x="30" y="495" font-size="11.6" font-weight="700" xml:space="preserve"><tspan fill="{TEXT}">manmoymondal</tspan><tspan fill="{MAUVE}"> :: backend developer</tspan></text>'
                   f'<text x="30" y="514" font-size="11.2" xml:space="preserve"><tspan fill="{S2}">└─</tspan><tspan fill="{SUB1}"> building APIs and AI agents</tspan><tspan fill="{MAUVE}">_</tspan></text>')
-        tree_rows = [
-            ("role", ROLE, TEXT, False),
-            ("focus", "APIs · auth · databases", TEXT, False),
-            ("status", "open to internships", GREEN, True),
-        ]
-        for i, (k, v, col, dot) in enumerate(tree_rows):
-            yy = 540 + i * 21
-            g = "└─" if i == len(tree_rows) - 1 else "├─"
-            scene += (f'<text x="30" y="{yy}" font-size="12.6" fill="{S2}">{g}</text>'
-                      f'<text x="48" y="{yy}" font-size="13" fill="{MAUVE}">{k}</text>'
-                      f'<text x="112" y="{yy}" font-size="13" fill="{col}">{esc(v)}</text>')
-            if dot:
-                scene += f'<circle cx="102" cy="{yy - 3.8}" r="2.8" fill="{GREEN}"/>'
+        scene += f'<path d="M30 536 V650 M30 548 H38 M30 588 H38 M30 628 H38 M30 650 H38" fill="none" stroke="{S1}" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>'
+        scene += (f'<text x="46" y="544" font-size="9.4" font-weight="700" letter-spacing="1.2" fill="{MAUVE}">WHAT I BUILD</text>'
+                  f'<text x="46" y="562" font-size="12.2" fill="{TEXT}">Secure APIs · IAM · AI agents</text>'
+                  f'<text x="46" y="584" font-size="9.4" font-weight="700" letter-spacing="1.2" fill="{BLUE}">HOW I WORK</text>'
+                  f'<text x="46" y="602" font-size="12.2" fill="{SUB1}">Backend-first · system design · PostgreSQL</text>'
+                  f'<text x="46" y="624" font-size="9.4" font-weight="700" letter-spacing="1.2" fill="{PINK}">NOW</text>'
+                  f'<text x="46" y="642" font-size="12.2" fill="{TEXT}">Sentinel-IAM · Agentic AI</text>'
+                  f'<circle cx="34" cy="650.2" r="3" fill="{GREEN}"/>'
+                  f'<text x="44" y="654" font-size="12.2" fill="{GREEN}">Open to internships</text>')
         scene += f'<line x1="28" y1="614" x2="412" y2="614" stroke="{S0}"/>'
         scene += (f'<text x="28" y="636" font-size="9.4" font-weight="700" letter-spacing="1.4" fill="{SUB1}">ACTIVITY</text>'
                   f'<text x="412" y="636" text-anchor="end" font-size="8.6" fill="{OVER1}">{md["label"]}</text>')
         best_lab = f"BEST {md['best_label']}" if md["best"] > 0 else "BEST DAY"
         stat_cells = [
-            (str(CONTRIB), "CONTRIBUTIONS"),
+            (str(md["total"]), "THIS MONTH"),
             (str(md["active"]), "ACTIVE DAYS"),
             (str(max(STREAK, 0)) + "d", "MAX STREAK"),
         ]
@@ -1259,7 +1251,7 @@ def build_mobile(mode):
             scene += f'<text x="{cx:.1f}" y="{CH_BOT + 14}" text-anchor="middle" font-size="8.0" fill="{tick_col}">{d}</text>'
         scene += (f'<text x="28" y="940" font-size="9.6" xml:space="preserve">'
                   f'<tspan fill="{PINK}">●</tspan><tspan fill="{TEXT}" font-weight="700"> {CONTRIB}</tspan>'
-                  f'<tspan fill="{OVER1}"> contributions</tspan></text>'
+                  f'<tspan fill="{OVER1}"> total contributions</tspan></text>'
                   f'<text x="412" y="940" text-anchor="end" font-size="9.6" xml:space="preserve">'
                   f'<tspan fill="{BLUE}">●</tspan><tspan fill="{TEXT}" font-weight="700"> {REPOS}</tspan>'
                   f'<tspan fill="{OVER1}"> repositories</tspan></text>')
@@ -1271,7 +1263,7 @@ def build_mobile(mode):
         glimpse = [
             (PINK, "Sentinel-IAM", "passkeys · TOTP · RBAC"),
             (YELLOW, "EduCore", "full-stack LMS · Express · Prisma · PostgreSQL"),
-            (GREEN, "DevTinder", "developer matching app · MERN · matchmaking"),
+            (GREEN, "DevTinder", "developer matching app · MERN"),
         ]
         for i, (col, name, desc) in enumerate(glimpse):
             gy = 1018 + i * 47
@@ -1483,7 +1475,7 @@ def build_mobile(mode):
 
   {scene}
 
-  <text x="220" y="1202" text-anchor="middle" font-size="9.4" letter-spacing="2.2" fill="{S2}">BUILDING THINGS FOR THE TERMINAL</text>
+  <text x="220" y="1202" text-anchor="middle" font-size="9.4" letter-spacing="2.2" fill="{S2}">BUILDING WHAT RUNS BEHIND THE SCREEN</text>
 </g>
 </svg>'''
     return svg
