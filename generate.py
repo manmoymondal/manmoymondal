@@ -5,7 +5,7 @@ The card auto-cycles Workspace 1 (interface) → 2 (tech stack) → 3 (projects)
 using pure CSS. Live clock, GitHub contributions/streak, avatar ink-line portrait and repo
 list are refreshed on every run. Drop-in replacement for the old generate.py.
 """
-import base64, calendar, io, json, os, random, urllib.request
+import base64, calendar, io, json, os, urllib.request
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 from xml.sax.saxutils import escape as _esc
@@ -21,7 +21,6 @@ FRONTEND = ["React", "HTML", "CSS"]
 TOOLS = ["Linux", "Git", "Cloudflare"]
 BUILDING = "TgFileToLinkBot"
 EXPLORING = "system design"
-TRACK = "lofi hip hop radio"
 FEATURED = "EduCore"     # repo highlighted in the gh list + featured card on workspace 3
 EMAIL = "monmoymondal46@gmail.com"   # shown in the contact line on workspace 1
 X_HANDLE = "mond84888"               # shown in the contact line on workspace 1
@@ -509,43 +508,6 @@ def fetch_repo_total():
         return None
 
 
-def clip(s, n):
-    """Single-line trim with an ellipsis, so long song titles never overflow a tile."""
-    s = " ".join(str(s).split())
-    return s if len(s) <= n else s[: n - 1].rstrip() + "…"
-
-
-def now_playing(station="lofi", timeout=8):
-    """Current track on laut.fm, so the cava tile shows a real song; baked fallback offline."""
-    fallback = {"title": TRACK, "artist": "beats to relax / study to",
-                "elapsed": "01:24", "total": "03:00", "frac": 0.47, "fallback": True}
-    try:
-        req = urllib.request.Request(
-            f"https://api.laut.fm/station/{station}/current_song",
-            headers={"User-Agent": f"{USER}-profile-card"},
-        )
-        d = json.load(urllib.request.urlopen(req, timeout=timeout))
-        title = (d.get("title") or "").strip()
-        if not title:
-            raise RuntimeError("no title")
-        artist = ((d.get("artist") or {}).get("name") or "").strip()
-        start = datetime.fromisoformat(d["started_at"])
-        end = datetime.fromisoformat(d["ends_at"])
-        total = max(1, int((end - start).total_seconds()))
-        elapsed = min(total, max(0, int((datetime.now(start.tzinfo) - start).total_seconds())))
-        return {
-            "title": title,
-            "artist": artist or "laut.fm/lofi",
-            "elapsed": f"{elapsed // 60:02d}:{elapsed % 60:02d}",
-            "total": f"{total // 60:02d}:{total % 60:02d}",
-            "frac": elapsed / total,
-            "fallback": False,
-        }
-    except Exception as e:
-        print("now-playing fallback:", e)
-        return fallback
-
-
 # Catppuccin Mocha — secondary text lifted for contrast on dark tiles
 CRUST, MANTLE, BASE = "#11111b", "#181825", "#1e1e2e"
 S0, S1, S2 = "#313244", "#45475a", "#7f849c"
@@ -593,13 +555,11 @@ def app_icon(kind, x, y, size=13.0):
     )
 
 STATIC_CSS = """
-.eq{transform-box:fill-box;transform-origin:center;animation:eq 1s ease-in-out infinite}
-@keyframes eq{0%,100%{transform:scaleY(.22)}50%{transform:scaleY(1.12)}}
 .cur{animation:bl 1.1s steps(1) infinite}
 @keyframes bl{50%{opacity:0}}
 .dot{animation:pulse 2.6s ease-in-out infinite}
 @keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
-@media (prefers-reduced-motion: reduce){.eq,.cur,.dot{animation:none!important}}
+@media (prefers-reduced-motion: reduce){.cur,.dot{animation:none!important}}
 """
 
 CYCLE_CSS = STATIC_CSS + """
@@ -700,10 +660,8 @@ def refresh():
 
 def build(mode="cycle"):
     c = now()
-    np = now_playing()
     date_txt, time_txt = c["clock"].split(" · ")
     W, H = 1000, 650
-    rnd = random.Random(61)
 
     def tile(x, y, w, h, active=False):
         sh = f'<rect x="{x}" y="{y + 7}" width="{w}" height="{h}" rx="14" fill="#000" opacity=".42"/>'
@@ -796,13 +754,6 @@ def build(mode="cycle"):
     )
 
     # ================= WORKSPACE 1 — interface =================
-    bars = ""
-    for i in range(56):
-        h = rnd.randint(7, 44)
-        bars += (f'<rect class="eq" x="{424 + i * 9.6:.1f}" y="{512 - h / 2:.1f}" width="4.4" height="{h}" rx="2.2" '
-                 f'fill="url(#cava)" opacity=".92" '
-                 f'style="animation-duration:{.62 + rnd.random() * .85:.2f}s;animation-delay:-{rnd.random() * 1.6:.2f}s"/>')
-
     scene1 = ws_overlay(1, "~/profile  —  kitty")
     scene1 += tile(14, 62, 378, 504, active=True)
     scene1 += wtitle(14, 86, 378, "portrait.ascii", "kitty · zsh")
@@ -931,23 +882,6 @@ def build(mode="cycle"):
                f'<tspan fill="{BLUE}">●</tspan><tspan fill="{TEXT}" font-weight="700"> {REPOS}</tspan>'
                f'<tspan fill="{OVER1}"> repositories</tspan></text>')
 
-    np_label = "last played · laut.fm" if np.get("fallback") else "now playing · laut.fm"
-    scene1 += tile(402, 372, 584, 194)
-    scene1 += wtitle(402, 396, 584, "cava", np_label, PINK)
-    scene1 += f'<line x1="418" y1="406" x2="970" y2="406" stroke="{TEXT}" stroke-opacity=".07"/>'
-    scene1 += (f'<rect x="424" y="414" width="50" height="50" rx="10" fill="url(#art)"/>'
-               f'<text x="449" y="450" text-anchor="middle" font-size="22" font-weight="700" fill="{CRUST}">♪</text>'
-               f'<text x="488" y="436" font-size="18" font-weight="700" fill="{TEXT}">{esc(clip(np["title"], 38))}</text>'
-               f'<text x="488" y="454" font-size="11" xml:space="preserve">'
-               f'<tspan fill="{SUB0}">{esc(clip(np["artist"], 34))}</tspan>'
-               f'<tspan fill="{OVER1}">  ·  laut.fm</tspan></text>'
-               f'<text x="962" y="454" text-anchor="end" font-size="10" fill="{OVER1}">vol 62%</text>'
-               f'<text x="424" y="554" font-size="9.6" fill="{OVER1}">{np["elapsed"]}</text>'
-               f'<text x="962" y="554" text-anchor="end" font-size="9.6" fill="{OVER1}">{np["total"]}</text>')
-    scene1 += bars + (f'<line x1="424" y1="540" x2="962" y2="540" stroke="{S0}" stroke-opacity=".7" stroke-width="2"/>'
-                      f'<line x1="424" y1="540" x2="{424 + np["frac"] * 538:.1f}" y2="540" stroke="{PINK}" '
-                      f'stroke-width="2" stroke-linecap="round"/>')
-
     # ================= WORKSPACE 2 — tech stack =================
     toml_lines = build_toml()
 
@@ -988,23 +922,13 @@ def build(mode="cycle"):
     scene2 += tile(402, 372, 584, 194)
     scene2 += wtitle(402, 396, 584, "now", "hyprland · 2", PINK)
     scene2 += f'<line x1="418" y1="406" x2="970" y2="406" stroke="{TEXT}" stroke-opacity=".07"/>'
-    scene2 += (f'<text x="428" y="432" font-size="9.4" font-weight="700" letter-spacing="1.4" fill="{OVER1}">BUILDING</text>'
-               f'<text x="428" y="460" font-size="18" font-weight="700" fill="{TEXT}">{esc(BUILDING)}</text>'
-               f'<text x="428" y="478" font-size="10.2" fill="{OVER1}">in progress · Rust · bots</text>'
-               f'<line x1="700" y1="424" x2="700" y2="486" stroke="{S0}"/>'
-               f'<text x="724" y="432" font-size="9.4" font-weight="700" letter-spacing="1.4" fill="{OVER1}">EXPLORING</text>'
-               f'<text x="724" y="460" font-size="18" font-weight="700" fill="{SKY}">{esc(EXPLORING)}</text>'
-               f'<text x="724" y="478" font-size="10.2" fill="{OVER1}">architecture · scaling</text>'
-               f'<line x1="418" y1="502" x2="970" y2="502" stroke="{S0}"/>'
-               f'<rect x="428" y="512" width="30" height="30" rx="7" fill="url(#art)"/>'
-               f'<text x="443" y="533" text-anchor="middle" font-size="14" font-weight="700" fill="{CRUST}">♪</text>'
-               f'<text x="468" y="524" font-size="11.8" font-weight="600" fill="{TEXT}">{esc(clip(np["title"], 28))}</text>'
-               f'<text x="468" y="538" font-size="9" fill="{OVER1}">{esc(clip(np["artist"], 26))} · laut.fm</text>')
-    for i in range(24):
-        h = rnd.randint(5, 24)
-        scene2 += (f'<rect class="eq" x="{700 + i * 11:.1f}" y="{528 - h / 2:.1f}" width="4" height="{h}" rx="2" '
-                   f'fill="url(#cava)" opacity=".9" '
-                   f'style="animation-duration:{.65 + rnd.random() * .8:.2f}s;animation-delay:-{rnd.random() * 1.5:.2f}s"/>')
+    scene2 += (f'<text x="428" y="456" font-size="9.4" font-weight="700" letter-spacing="1.4" fill="{OVER1}">BUILDING</text>'
+               f'<text x="428" y="488" font-size="18" font-weight="700" fill="{TEXT}">{esc(BUILDING)}</text>'
+               f'<text x="428" y="506" font-size="10.2" fill="{OVER1}">in progress · Rust · bots</text>'
+               f'<line x1="700" y1="446" x2="700" y2="512" stroke="{S0}"/>'
+               f'<text x="724" y="456" font-size="9.4" font-weight="700" letter-spacing="1.4" fill="{OVER1}">EXPLORING</text>'
+               f'<text x="724" y="488" font-size="18" font-weight="700" fill="{SKY}">{esc(EXPLORING)}</text>'
+               f'<text x="724" y="506" font-size="10.2" fill="{OVER1}">architecture · scaling</text>')
 
     # ================= WORKSPACE 3 — projects =================
     repos_rows, total_repos, original_repos, lang_pills = REPO_DATA
@@ -1110,11 +1034,9 @@ def build(mode="cycle"):
   <radialGradient id="gTeal"><stop offset="0" stop-color="{TEAL}" stop-opacity=".14"/><stop offset="1" stop-color="{TEAL}" stop-opacity="0"/></radialGradient>
   <linearGradient id="focus" x1="14" y1="62" x2="392" y2="566" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{MAUVE}"/><stop offset=".45" stop-color="{PINK}"/><stop offset=".75" stop-color="{BLUE}"/><stop offset="1" stop-color="{TEAL}"/></linearGradient>
   <linearGradient id="ag" x1="38" y1="132" x2="38" y2="465" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{ROSEWATER}"/><stop offset=".35" stop-color="{PINK}"/><stop offset=".68" stop-color="{MAUVE}"/><stop offset="1" stop-color="{BLUE}"/></linearGradient>
-  <linearGradient id="cava" x1="424" y1="0" x2="962" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{PINK}"/><stop offset=".38" stop-color="{MAUVE}"/><stop offset=".72" stop-color="{BLUE}"/><stop offset="1" stop-color="{SKY}"/></linearGradient>
   <linearGradient id="bars" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="{MAUVE}"/><stop offset=".55" stop-color="{PINK}"/><stop offset="1" stop-color="{LAVENDER}"/></linearGradient>
   <pattern id="dots" width="2" height="2" patternUnits="userSpaceOnUse"><rect width="2" height="2" fill="{MAUVE}" fill-opacity=".26"/><circle cx=".7" cy=".7" r=".55" fill="{PINK}" fill-opacity=".95"/></pattern>
   <linearGradient id="logo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{MAUVE}"/><stop offset=".55" stop-color="{PINK}"/><stop offset="1" stop-color="{BLUE}"/></linearGradient>
-  <linearGradient id="art" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{PINK}"/><stop offset=".5" stop-color="{MAUVE}"/><stop offset="1" stop-color="{BLUE}"/></linearGradient>
   <linearGradient id="portraitInk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{MAUVE}"/><stop offset="1" stop-color="{LAVENDER}"/></linearGradient>
   <pattern id="grid" width="34" height="34" patternUnits="userSpaceOnUse"><path d="M34 0H0V34" fill="none" stroke="{TEXT}" stroke-opacity=".035"/></pattern>
   <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter>
@@ -1148,12 +1070,10 @@ def build(mode="cycle"):
 
 
 def build_mobile(mode):
-    """Mobile-first vertical stack of the same panes (portrait, fastfetch, cava, etc.)."""
+    """Mobile-first vertical stack of the same panes (portrait, fastfetch, stack, projects)."""
     c = now()
-    np = now_playing()
     date_txt, time_txt = c["clock"].split(" · ")
     W, H = 440, 1220
-    rnd = random.Random(61)
     md = month_summary(DAYS)
 
     def tile(x, y, w, h, active=False):
@@ -1206,7 +1126,7 @@ def build_mobile(mode):
                 f'<text x="46" y="{y}" font-size="{size}" xml:space="preserve">{body}</text>')
 
     if mode == "1":
-        # ---- workspace 1: portrait → fastfetch + stack/activity → cava ----
+        # ---- workspace 1: portrait → fastfetch + stack/activity ----
         scene = ws_overlay(1, "~/profile  —  kitty")
         scene += tile(12, 58, 416, 352, active=True)
         scene += wtitle(12, 80, 416, "portrait.ascii", "kitty · zsh")
@@ -1321,27 +1241,6 @@ def build_mobile(mode):
                   f'<tspan fill="{BLUE}">●</tspan><tspan fill="{TEXT}" font-weight="700"> {REPOS}</tspan>'
                   f'<tspan fill="{OVER1}"> repositories</tspan></text>')
 
-        np_label = "last played · laut.fm" if np.get("fallback") else "now playing · laut.fm"
-        scene += tile(12, 974, 416, 190)
-        scene += wtitle(12, 996, 416, "cava", np_label, PINK)
-        scene += f'<line x1="28" y1="1008" x2="412" y2="1008" stroke="{TEXT}" stroke-opacity=".07"/>'
-        scene += (f'<rect x="28" y="1018" width="44" height="44" rx="9" fill="url(#art)"/>'
-                  f'<text x="50" y="1047" text-anchor="middle" font-size="20" font-weight="700" fill="{CRUST}">♪</text>'
-                  f'<text x="84" y="1036" font-size="14.8" font-weight="700" fill="{TEXT}">{esc(clip(np["title"], 27))}</text>'
-                  f'<text x="84" y="1054" font-size="10.4" xml:space="preserve">'
-                  f'<tspan fill="{SUB0}">{esc(clip(np["artist"], 25))}</tspan>'
-                  f'<tspan fill="{OVER1}">  ·  laut.fm</tspan></text>'
-                  f'<text x="412" y="1054" text-anchor="end" font-size="9.4" fill="{OVER1}">vol 62%</text>')
-        for i in range(36):
-            h = rnd.randint(7, 28)
-            scene += (f'<rect class="eq" x="{30 + i * 10.6:.1f}" y="{1096 - h / 2:.1f}" width="4.2" height="{h}" rx="2.1" '
-                      f'fill="url(#cava)" opacity=".92" '
-                      f'style="animation-duration:{.62 + rnd.random() * .85:.2f}s;animation-delay:-{rnd.random() * 1.6:.2f}s"/>')
-        scene += (f'<line x1="28" y1="1126" x2="412" y2="1126" stroke="{S0}" stroke-opacity=".7" stroke-width="2"/>'
-                  f'<line x1="28" y1="1126" x2="{28 + np["frac"] * 384:.1f}" y2="1126" stroke="{PINK}" '
-                  f'stroke-width="2" stroke-linecap="round"/>'
-                  f'<text x="28" y="1144" font-size="9.4" fill="{OVER1}">{np["elapsed"]}</text>'
-                  f'<text x="412" y="1144" text-anchor="end" font-size="9.4" fill="{OVER1}">{np["total"]}</text>')
         scene += '</g>'
 
     elif mode == "2":
@@ -1384,23 +1283,13 @@ def build_mobile(mode):
         scene += tile(12, 860, 416, 280)
         scene += wtitle(12, 882, 416, "now", "hyprland · 2", PINK)
         scene += f'<line x1="28" y1="894" x2="412" y2="894" stroke="{TEXT}" stroke-opacity=".07"/>'
-        scene += (f'<text x="30" y="920" font-size="9.4" font-weight="700" letter-spacing="1.4" fill="{OVER1}">BUILDING</text>'
-                  f'<text x="30" y="948" font-size="18" font-weight="700" fill="{TEXT}">{esc(BUILDING)}</text>'
-                  f'<text x="30" y="968" font-size="10.2" fill="{OVER1}">in progress · Rust · bots</text>'
-                  f'<line x1="228" y1="908" x2="228" y2="980" stroke="{S0}"/>'
-                  f'<text x="246" y="920" font-size="9.4" font-weight="700" letter-spacing="1.4" fill="{OVER1}">EXPLORING</text>'
-                  f'<text x="246" y="948" font-size="18" font-weight="700" fill="{SKY}">{esc(EXPLORING)}</text>'
-                  f'<text x="246" y="968" font-size="10.2" fill="{OVER1}">architecture · scaling</text>'
-                  f'<line x1="28" y1="992" x2="412" y2="992" stroke="{S0}"/>'
-                  f'<rect x="30" y="1008" width="34" height="34" rx="7" fill="url(#art)"/>'
-                  f'<text x="47" y="1032" text-anchor="middle" font-size="14" font-weight="700" fill="{CRUST}">♪</text>'
-                  f'<text x="74" y="1024" font-size="12" font-weight="600" fill="{TEXT}">{esc(clip(np["title"], 30))}</text>'
-                  f'<text x="74" y="1041" font-size="9.4" fill="{OVER1}">{esc(clip(np["artist"], 28))} · laut.fm</text>')
-        for i in range(13):
-            h = rnd.randint(5, 22)
-            scene += (f'<rect class="eq" x="{292 + i * 9.2:.1f}" y="{1025 - h / 2:.1f}" width="3.8" height="{h}" rx="1.9" '
-                      f'fill="url(#cava)" opacity=".9" '
-                      f'style="animation-duration:{.65 + rnd.random() * .8:.2f}s;animation-delay:-{rnd.random() * 1.5:.2f}s"/>')
+        scene += (f'<text x="30" y="988" font-size="9.4" font-weight="700" letter-spacing="1.4" fill="{OVER1}">BUILDING</text>'
+                  f'<text x="30" y="1020" font-size="18" font-weight="700" fill="{TEXT}">{esc(BUILDING)}</text>'
+                  f'<text x="30" y="1038" font-size="10.2" fill="{OVER1}">in progress · Rust · bots</text>'
+                  f'<line x1="228" y1="976" x2="228" y2="1046" stroke="{S0}"/>'
+                  f'<text x="246" y="988" font-size="9.4" font-weight="700" letter-spacing="1.4" fill="{OVER1}">EXPLORING</text>'
+                  f'<text x="246" y="1020" font-size="18" font-weight="700" fill="{SKY}">{esc(EXPLORING)}</text>'
+                  f'<text x="246" y="1038" font-size="10.2" fill="{OVER1}">architecture · scaling</text>')
 
     else:
         # ---- workspace 3: repo list → featured project → other projects ----
@@ -1497,7 +1386,6 @@ def build_mobile(mode):
   <radialGradient id="gPink"><stop offset="0" stop-color="{PINK}" stop-opacity=".18"/><stop offset="1" stop-color="{PINK}" stop-opacity="0"/></radialGradient>
   <radialGradient id="gTeal"><stop offset="0" stop-color="{TEAL}" stop-opacity=".14"/><stop offset="1" stop-color="{TEAL}" stop-opacity="0"/></radialGradient>
   <linearGradient id="focus" x1="12" y1="58" x2="428" y2="560" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{MAUVE}"/><stop offset=".45" stop-color="{PINK}"/><stop offset=".75" stop-color="{BLUE}"/><stop offset="1" stop-color="{TEAL}"/></linearGradient>
-  <linearGradient id="cava" x1="30" y1="0" x2="412" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{PINK}"/><stop offset=".38" stop-color="{MAUVE}"/><stop offset=".72" stop-color="{BLUE}"/><stop offset="1" stop-color="{SKY}"/></linearGradient>
   <linearGradient id="bars" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="{MAUVE}"/><stop offset=".55" stop-color="{PINK}"/><stop offset="1" stop-color="{LAVENDER}"/></linearGradient>
   <pattern id="dots" width="2" height="2" patternUnits="userSpaceOnUse"><rect width="2" height="2" fill="{MAUVE}" fill-opacity=".26"/><circle cx=".7" cy=".7" r=".55" fill="{PINK}" fill-opacity=".95"/></pattern>
   <linearGradient id="logo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{MAUVE}"/><stop offset=".55" stop-color="{PINK}"/><stop offset="1" stop-color="{BLUE}"/></linearGradient>

@@ -50,68 +50,6 @@
   .link:hover{box-shadow:inset 0 0 0 2px rgba(137,180,250,.65); background:rgba(137,180,250,.06)}
   .link:focus-visible{outline:2px solid #89b4fa; outline-offset:2px}
 
-  /* now-playing row on workspace 1 is clickable: play / pause the lofi radio stream */
-  .play{
-    position:absolute; left:42.2%; top:63.3%; width:43.5%; height:8.4%;
-    display:none; appearance:none; -webkit-appearance:none; background:transparent; border:0; padding:0; margin:0;
-    border-radius:13px; cursor:pointer; transition:background .15s, box-shadow .15s;
-  }
-  .desktop[data-ws="1"] .play{display:block}
-  .play:hover{background:rgba(245,194,231,.07); box-shadow:inset 0 0 0 1px rgba(245,194,231,.45)}
-  .play:focus-visible{outline:2px solid #f5c2e7; outline-offset:2px}
-  .play .badge{
-    position:absolute; left:3.9cqw; top:5.2cqw; width:2.6cqw; height:2.6cqw; border-radius:50%;
-    background:#11111b; border:.16cqw solid #f5c2e7; color:#f5c2e7;
-    display:grid; place-items:center; font-size:1.05cqw; line-height:1;
-    box-shadow:0 .3cqw .8cqw rgba(0,0,0,.55); transition:background .15s, color .15s, transform .15s;
-  }
-  .play .badge::before{content:"▶"; margin-left:.14cqw}
-  .play:hover .badge{transform:scale(1.08)}
-  .play:not(.playing) .badge{animation:ping 2.2s ease-in-out infinite}
-  @keyframes ping{0%,100%{box-shadow:0 .3cqw .8cqw rgba(0,0,0,.55), 0 0 0 0 rgba(245,194,231,.55)}50%{box-shadow:0 .3cqw .8cqw rgba(0,0,0,.55), 0 0 0 .7cqw rgba(245,194,231,0)}}
-  .play.playing .badge{background:#f5c2e7; color:#11111b}
-  .play.playing .badge::before{content:"❚❚"; margin-left:0; letter-spacing:-.06em}
-
-  /* live now-playing text + progress painted over the baked SVG (only workspace 1, only when the API answers) */
-  .np-live{
-    position:absolute; left:48.5%; top:63.9%; width:37.5%; height:7.4%;
-    display:none; flex-direction:column; justify-content:center; gap:.42cqw;
-    background:#181825; border-radius:2px; pointer-events:none;
-  }
-  .desktop.live[data-ws="1"] .np-live.np1{display:flex}
-  .np-live.np2{left:46.6%; top:78.4%; width:22.8%; height:5.4%; gap:.35cqw; border-radius:2px}
-  .desktop.live[data-ws="2"] .np-live.np2{display:flex}
-  .np2 .np-title{font-size:1.18cqw}
-  .np2 .np-artist{font-size:.9cqw}
-  .np-title{font-size:1.75cqw; font-weight:700; color:#cdd6f4; line-height:1.05; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-  .np-artist{font-size:1.06cqw; color:#bac2de; line-height:1.05; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-  .np-artist .np-src{color:#a6adc8}
-  .np-prog{position:absolute; left:42.4%; top:82.95%; width:53.8%; height:.3cqw; border-radius:1px; background:#313244; display:none; pointer-events:none}
-  .desktop.live[data-ws="1"] .np-prog{display:block}
-  .np-prog i{display:block; height:100%; width:0%; background:#f5c2e7; border-radius:1px; transition:width 1s linear}
-  .np-time{position:absolute; top:84.15%; font-size:.9cqw; line-height:1; color:#7f849c; display:none; pointer-events:none}
-  .desktop.live[data-ws="1"] .np-time{display:block}
-  #npElapsed{left:42.4%}
-  #npTotal{left:auto; right:3.8%}
-
-  /* volume controls in the now-playing row (replaces the baked "vol 62%" label) */
-  .vol{
-    position:absolute; right:3.8%; top:67.4%; height:3.2cqw; padding:0 .25cqw;
-    display:none; align-items:center; gap:.45cqw; background:#181825; border-radius:8px; z-index:3;
-  }
-  .desktop[data-ws="1"] .vol{display:flex}
-  .vbtn{
-    appearance:none; -webkit-appearance:none; background:#313244; border:.1cqw solid #45475a; color:#cdd6f4;
-    width:2.05cqw; height:2.05cqw; border-radius:.55cqw; font:inherit; font-size:1.35cqw; line-height:1;
-    display:grid; place-items:center; cursor:pointer; padding:0; margin:0;
-    transition:background .15s, border-color .15s, color .15s;
-  }
-  .vbtn:hover{background:rgba(203,166,247,.28); border-color:#cba6f7; color:#fff}
-  .vbtn:active{background:rgba(203,166,247,.48)}
-  .vbtn:focus-visible{outline:.15cqw solid #cba6f7; outline-offset:.15cqw}
-  .vval{font-size:.95cqw; color:#b4befe; min-width:4.8cqw; text-align:center; cursor:pointer; white-space:nowrap}
-  .vval:hover{color:#cdd6f4}
-
   /* clickable bottom tabs matching the pill tabs baked into the SVG */
   .tab{
     position:absolute; top:90.46%; height:4.15%;
@@ -125,32 +63,11 @@
   .tab:active{background:rgba(203,166,247,.22)}
   .tab:focus-visible{outline:2px solid #cba6f7; outline-offset:2px}
 
-  /* graceful offline / paused state: static "Last played" badge with CSS-only visualizer */
-  .last-badge{
-    position:absolute; right:2.5%; top:58.6%; z-index:4;
-    display:none; align-items:center; justify-content:center; gap:.45cqw;
-    min-width:13.8cqw; padding:.32cqw .75cqw; border-radius:999px;
-    background:#181825; border:1px solid #45475a;
-    color:#bac2de; font-size:.95cqw; font-weight:600; line-height:1;
-    letter-spacing:.02em; pointer-events:none;
-  }
-  .desktop.fallback[data-ws="1"] .last-badge{display:inline-flex}
-  .last-badge .viz{display:inline-flex; align-items:flex-end; gap:.18cqw; height:1.05cqw}
-  .last-badge .viz i{
-    display:block; width:.22cqw; height:100%; border-radius:1px; background:#f5c2e7;
-    transform-origin:bottom; animation:lastviz .9s ease-in-out infinite;
-  }
-  .last-badge .viz i:nth-child(1){height:38%; animation-delay:-.30s}
-  .last-badge .viz i:nth-child(2){height:72%; animation-delay:-.12s}
-  .last-badge .viz i:nth-child(3){height:100%; animation-delay:-.42s}
-  .last-badge .viz i:nth-child(4){height:56%; animation-delay:-.22s}
-  @keyframes lastviz{0%,100%{transform:scaleY(.32)}50%{transform:scaleY(1)}}
-  .play.loading .badge::before{content:"…"; margin-left:0}
   .mobile-shot{display:none}
 
   @media (prefers-reduced-motion: reduce){*{transition:none!important; animation:none!important}}
 
-  /* mobile: stack portrait, fastfetch and cava vertically */
+  /* mobile: stack portrait, fastfetch and remaining panels vertically */
   @media (max-width: 768px){
     body{height:auto; padding:8px 8px 16px; place-items:start center}
     .desktop{
@@ -163,16 +80,16 @@
     .ws[data-ws="1"]{left:12.2727%}
     .ws[data-ws="2"]{left:19.0909%}
     .ws[data-ws="3"]{left:25.9091%}
-    .tab,.link,.play,.np-live,.np-prog,.np-time,.vol,.last-badge{display:none!important}
+    .tab,.link{display:none!important}
   }
 </style>
 </head>
 <body>
-<main class="desktop fallback" id="desktop" aria-label="Hyprland desktop — click 1, 2 or 3 in the waybar to switch workspaces">
-  <img class="shot on" data-ws="1" src="images/desktop-1.svg" width="1000" height="650" alt="Workspace 1 — interface: portrait, fastfetch, cava now playing">
+<main class="desktop" id="desktop" aria-label="Hyprland desktop — click 1, 2 or 3 in the waybar to switch workspaces">
+  <img class="shot on" data-ws="1" src="images/desktop-1.svg" width="1000" height="650" alt="Workspace 1 — interface: portrait, fastfetch, stack and activity">
   <img class="shot" data-ws="2" src="images/desktop-2.svg" width="1000" height="650" alt="Workspace 2 — tech stack: stack.toml, languages, frontend, tools">
   <img class="shot" data-ws="3" src="images/desktop-3.svg" width="1000" height="650" alt="Workspace 3 — projects: EduCore, MergeMates / DevTinder, TgFileToLinkBot">
-  <img class="shot mobile-shot" data-ws="1" src="images/desktop-mobile-1.svg" width="440" height="1220" alt="Workspace 1 mobile — portrait, fastfetch with stack and activity, cava now playing">
+  <img class="shot mobile-shot" data-ws="1" src="images/desktop-mobile-1.svg" width="440" height="1220" alt="Workspace 1 mobile — portrait, fastfetch with stack and activity">
   <img class="shot mobile-shot" data-ws="2" src="images/desktop-mobile-2.svg" width="440" height="1220" alt="Workspace 2 mobile — stack.toml and tech stack">
   <img class="shot mobile-shot" data-ws="3" src="images/desktop-mobile-3.svg" width="440" height="1220" alt="Workspace 3 mobile — projects and EduCore">
 
@@ -182,33 +99,6 @@
   <button class="tab" type="button" data-ws="1" aria-label="Show workspace 1 — interface" title="1 · interface"></button>
   <button class="tab" type="button" data-ws="2" aria-label="Show workspace 2 — tech stack" title="2 · tech stack"></button>
   <button class="tab" type="button" data-ws="3" aria-label="Show workspace 3 — projects" title="3 · projects"></button>
-
-  <!-- now playing on workspace 1: click the album art / song row to play or pause the live lofi radio stream -->
-  <button class="play" id="playBtn" type="button" aria-label="Play lofi radio" aria-pressed="false" title="Play / pause lofi radio">
-    <span class="badge" aria-hidden="true"></span>
-  </button>
-  <div class="np-live np1" aria-hidden="true">
-    <div class="np-title" data-np-title></div>
-    <div class="np-artist"><span data-np-artist></span><span class="np-src">  ·  laut.fm</span></div>
-  </div>
-  <!-- same live track for the small now-playing strip on workspace 2 -->
-  <div class="np-live np2" aria-hidden="true">
-    <div class="np-title" data-np-title></div>
-    <div class="np-artist"><span data-np-artist></span><span class="np-src">  ·  laut.fm</span></div>
-  </div>
-  <div class="np-prog" aria-hidden="true"><i id="npFill"></i></div>
-  <span class="np-time" id="npElapsed" aria-hidden="true"></span>
-  <span class="np-time" id="npTotal" aria-hidden="true"></span>
-  <span class="last-badge" id="lastBadge" aria-hidden="true">
-    <span class="viz"><i></i><i></i><i></i><i></i></span>
-    <span>Last played</span>
-  </span>
-  <div class="vol" id="volBox" role="group" aria-label="Radio volume">
-    <button class="vbtn" id="volDown" type="button" aria-label="Volume down" title="Volume down">−</button>
-    <span class="vval" id="volVal" title="Click to mute / unmute" role="button" tabindex="0" aria-label="Mute or unmute radio">vol 80%</span>
-    <button class="vbtn" id="volUp" type="button" aria-label="Volume up" title="Volume up">+</button>
-  </div>
-  <audio id="radio" preload="none" data-src="https://lofi.stream.laut.fm/lofi"></audio>
 
   <!-- contact links on workspace 1: vertical stack (x, github, email) -->
   <a class="link" data-ws="1" id="hotX" href="https://x.com/mond84888" target="_blank" rel="noopener"
@@ -258,144 +148,6 @@ addEventListener("keydown", e => {
   else if (e.key === "ArrowRight") { show(current === "3" ? "1" : String(+current + 1)); stopAuto(); }
   else if (e.key === "ArrowLeft") { show(current === "1" ? "3" : String(+current - 1)); stopAuto(); }
 });
-
-// ---- lofi radio: lazy-load on demand; fall back to a static "Last played" badge ----
-const radio = document.getElementById("radio");
-const playBtn = document.getElementById("playBtn");
-const streamSrc = radio.dataset.src;
-let streamTimer = null;
-radio.volume = 0.8;
-
-function setFallback(on){
-  desktop.classList.toggle("fallback", on);
-}
-function resetStream(){
-  if (radio.paused && !playBtn.classList.contains("loading")) { setFallback(true); return; }
-  clearTimeout(streamTimer);
-  streamTimer = null;
-  playBtn.classList.remove("playing", "loading");
-  playBtn.setAttribute("aria-pressed", "false");
-  playBtn.setAttribute("aria-label", "Play lofi radio");
-  try { if (!radio.paused) radio.pause(); } catch (e) {}
-  radio.removeAttribute("src");
-  try { radio.load(); } catch (e) {}
-  setFallback(true);
-}
-function startStream(){
-  stopAuto();
-  clearTimeout(streamTimer);
-  setFallback(false);
-  playBtn.classList.add("loading");
-  if (!radio.getAttribute("src")) {
-    radio.setAttribute("src", streamSrc);
-    radio.load();
-  }
-  const p = radio.play();
-  if (p && p.catch) p.catch(() => resetStream());
-  // don't let an unreachable stream hang the page / status bar forever
-  streamTimer = setTimeout(() => {
-    if (radio.paused || radio.readyState < 2) resetStream();
-  }, 7000);
-}
-playBtn.addEventListener("click", () => {
-  if (radio.paused) startStream();
-  else { radio.pause(); setFallback(true); }
-});
-radio.addEventListener("playing", () => {
-  clearTimeout(streamTimer);
-  streamTimer = null;
-  playBtn.classList.remove("loading");
-  playBtn.classList.add("playing");
-  playBtn.setAttribute("aria-pressed", "true");
-  playBtn.setAttribute("aria-label", "Pause lofi radio");
-  setFallback(false);
-  syncLive();
-});
-radio.addEventListener("pause", () => {
-  clearTimeout(streamTimer);
-  playBtn.classList.remove("playing", "loading");
-  playBtn.setAttribute("aria-pressed", "false");
-  playBtn.setAttribute("aria-label", "Play lofi radio");
-  setFallback(true);
-});
-radio.addEventListener("error", resetStream);
-radio.addEventListener("stalled", () => {
-  clearTimeout(streamTimer);
-  streamTimer = setTimeout(() => { if (radio.readyState < 2) resetStream(); }, 3000);
-});
-
-// ---- volume: − / + buttons (10% steps), click the label to mute/unmute, mouse wheel for 5% steps ----
-const volBox = document.getElementById("volBox");
-const volVal = document.getElementById("volVal");
-let lastVol = 0.8;
-function setVol(v){
-  v = Math.min(1, Math.max(0, Math.round(v * 100) / 100));
-  radio.volume = v;
-  if (v > 0) lastVol = v;
-  volVal.textContent = "vol " + Math.round(v * 100) + "%";
-}
-volDown.addEventListener("click", () => { stopAuto(); setVol(radio.volume - 0.1); });
-volUp.addEventListener("click", () => { stopAuto(); setVol(radio.volume + 0.1); });
-volVal.addEventListener("click", () => { stopAuto(); setVol(radio.volume > 0 ? 0 : lastVol); });
-volVal.addEventListener("keydown", e => {
-  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); stopAuto(); setVol(radio.volume > 0 ? 0 : lastVol); }
-});
-volBox.addEventListener("wheel", e => {
-  e.preventDefault();
-  stopAuto();
-  setVol(radio.volume + (e.deltaY < 0 ? 0.05 : -0.05));
-}, {passive: false});
-setVol(0.8);
-
-// ---- live now-playing: refresh title/artist/progress from laut.fm (CORS-open API) ----
-const titleEls = [...document.querySelectorAll("[data-np-title]")];
-const artistEls = [...document.querySelectorAll("[data-np-artist]")];
-const fillEl = document.getElementById("npFill");
-const elapsedEl = document.getElementById("npElapsed");
-const totalEl = document.getElementById("npTotal");
-let sStart = 0, sEnd = 0;
-const fmtT = sec => {
-  sec = Math.max(0, Math.floor(sec));
-  return String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
-};
-function tickLive(){
-  if (!(sEnd > sStart)) return;
-  const total = (sEnd - sStart) / 1000;
-  const el = Math.min(total, Math.max(0, (Date.now() - sStart) / 1000));
-  fillEl.style.width = (el / total * 100).toFixed(2) + "%";
-  elapsedEl.textContent = fmtT(el);
-  totalEl.textContent = fmtT(total);
-}
-let liveBusy = false;
-async function syncLive(){
-  if (liveBusy) return;
-  liveBusy = true;
-  const ctrl = new AbortController();
-  const to = setTimeout(() => ctrl.abort(), 5000);
-  try {
-    const r = await fetch("https://api.laut.fm/station/lofi/current_song", {cache: "no-store", signal: ctrl.signal});
-    if (!r.ok) return;
-    const d = await r.json();
-    const t = String(d.title || "").trim();
-    if (!t) return;
-    const a = String((d.artist || {}).name || "").trim() || "laut.fm/lofi";
-    const st = Date.parse(d.started_at), en = Date.parse(d.ends_at);
-    if (!(en > st)) return;
-    sStart = st; sEnd = en;
-    titleEls.forEach(el => { el.textContent = t; });
-    artistEls.forEach(el => { el.textContent = a; });
-    desktop.classList.add("live");
-    tickLive();
-  } catch (e) {
-    /* offline or API changed — the baked SVG song / "Last played" badge stays visible */
-  } finally {
-    clearTimeout(to);
-    liveBusy = false;
-  }
-}
-syncLive();
-setInterval(tickLive, 1000);
-setInterval(syncLive, 15000);
 
 const initial = location.hash.replace("#", "");
 const deep = ["1", "2", "3"].includes(initial);
