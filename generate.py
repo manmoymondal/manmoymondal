@@ -807,20 +807,20 @@ def build(mode="cycle"):
     scene1 += tile(14, 62, 378, 504, active=True)
     scene1 += wtitle(14, 86, 378, "portrait.ascii", "kitty · zsh")
     scene1 += f'<line x1="30" y1="98" x2="376" y2="98" stroke="{TEXT}" stroke-opacity=".07"/>'
-    scene1 += art_lines(33, 128, 340, 340)
-    scene1 += (f'<text x="38" y="488" font-size="11.8" xml:space="preserve"><tspan fill="{GREEN}">$</tspan>'
+    scene1 += art_lines(43, 118, 320, 320)
+    scene1 += (f'<text x="38" y="466" font-size="11.8" xml:space="preserve"><tspan fill="{GREEN}">$</tspan>'
                f'<tspan fill="{PINK}"> whoami</tspan><tspan x="110" fill="{TEXT}" font-weight="700">manmoymondal</tspan></text>'
-               f'<rect class="cur" x="198" y="476.6" width="7" height="13" rx="1" fill="{MAUVE}"/>')
-    scene1 += (f'<text x="38" y="512" font-size="11.8" xml:space="preserve"><tspan fill="{GREEN}">$</tspan>'
+               f'<rect class="cur" x="198" y="454.5" width="7" height="13" rx="1" fill="{MAUVE}"/>')
+    scene1 += (f'<text x="38" y="492" font-size="11.8" xml:space="preserve"><tspan fill="{GREEN}">$</tspan>'
                f'<tspan fill="{PINK}"> cat contact.txt</tspan></text>'
-               + app_icon("x", 38, 520.5)
-               + app_icon("github", 164, 520.5)
-               + app_icon("gmail", 38, 536.5)
-               + f'<text x="56" y="531" font-size="10.2" xml:space="preserve">'
+               + app_icon("x", 38, 505.5)
+               + app_icon("github", 164, 505.5)
+               + app_icon("gmail", 38, 526.5)
+               + f'<text x="56" y="516" font-size="10.2" xml:space="preserve">'
                f'<tspan fill="{SKY}">{esc(X_URL)}</tspan>'
                f'<tspan x="155" fill="{S2}">·</tspan>'
                f'<tspan x="182" fill="{BLUE}">{esc(GH)}</tspan></text>'
-               f'<text x="56" y="547" font-size="10.2" fill="{MAUVE}">{esc(EMAIL)}</text>')
+               f'<text x="56" y="537" font-size="10.2" fill="{MAUVE}">{esc(EMAIL)}</text>')
 
     # fastfetch tile — "Recruiter pack": positioning, status, live daily activity graph
     scene1 += tile(402, 62, 584, 300)
@@ -1209,24 +1209,25 @@ def build_mobile(mode):
     if mode == "1":
         # ---- workspace 1: portrait → fastfetch + stack/activity → cava ----
         scene = ws_overlay(1, "~/profile  —  kitty")
-        scene += tile(12, 58, 416, 344, active=True)
+        scene += tile(12, 58, 416, 352, active=True)
         scene += wtitle(12, 80, 416, "portrait.ascii", "kitty · zsh")
         scene += f'<line x1="28" y1="92" x2="412" y2="92" stroke="{TEXT}" stroke-opacity=".07"/>'
-        scene += art_lines(112, 100, 216, 216)
-        scene += (f'<text x="28" y="337" font-size="12.6" xml:space="preserve"><tspan fill="{GREEN}">$</tspan>'
+        scene += art_lines(125, 102, 190, 190)
+        scene += (f'<text x="28" y="318" font-size="12.6" xml:space="preserve"><tspan fill="{GREEN}">$</tspan>'
                   f'<tspan fill="{PINK}"> whoami</tspan><tspan fill="{TEXT}" font-weight="700"> manmoymondal</tspan></text>'
-                  f'<rect class="cur" x="190" y="325.5" width="7" height="13.8" rx="1" fill="{MAUVE}"/>'
-                  f'<text x="28" y="360" font-size="11.8" xml:space="preserve"><tspan fill="{GREEN}">$</tspan>'
+                  f'<rect class="cur" x="190" y="306.5" width="7" height="13.8" rx="1" fill="{MAUVE}"/>'
+                  f'<text x="28" y="344" font-size="11.8" xml:space="preserve"><tspan fill="{GREEN}">$</tspan>'
                   f'<tspan fill="{PINK}"> cat contact.txt</tspan></text>'
-                  + app_icon("x", 28, 367.5, 12.6)
-                  + app_icon("github", 154, 367.5, 12.6)
-                  + app_icon("gmail", 28, 383.5, 12.6)
-                  + f'<text x="46" y="378" font-size="10.2" xml:space="preserve">'
+                  + app_icon("x", 28, 358.5, 12.6)
+                  + app_icon("github", 154, 358.5, 12.6)
+                  + app_icon("gmail", 28, 380.5, 12.6)
+                  + f'<text x="46" y="369" font-size="10.2" xml:space="preserve">'
                   f'<tspan fill="{SKY}">{esc(X_URL)}</tspan>'
                   f'<tspan x="145" fill="{S2}">·</tspan>'
                   f'<tspan x="172" fill="{BLUE}">{esc(GH)}</tspan></text>'
-                  f'<text x="46" y="394" font-size="10.2" fill="{MAUVE}">{esc(EMAIL)}</text>')
+                  f'<text x="46" y="391" font-size="10.2" fill="{MAUVE}">{esc(EMAIL)}</text>')
 
+        scene += '<g transform="translate(0 8)">'
         scene += tile(12, 414, 416, 548)
         scene += wtitle(12, 436, 416, "fastfetch", "catppuccin · mocha", BLUE)
         scene += f'<line x1="28" y1="448" x2="412" y2="448" stroke="{TEXT}" stroke-opacity=".07"/>'
@@ -1343,6 +1344,7 @@ def build_mobile(mode):
                   f'stroke-width="2" stroke-linecap="round"/>'
                   f'<text x="28" y="1144" font-size="9.4" fill="{OVER1}">{np["elapsed"]}</text>'
                   f'<text x="412" y="1144" text-anchor="end" font-size="9.4" fill="{OVER1}">{np["total"]}</text>')
+        scene += '</g>'
 
     elif mode == "2":
         # ---- workspace 2: stack.toml → stack pills → now ----
