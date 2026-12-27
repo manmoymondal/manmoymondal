@@ -10,7 +10,7 @@
   html,body{height:100%}
   body{
     margin:0; min-height:100vh; min-height:100dvh; display:grid; place-items:center;
-    padding:clamp(8px,2.5vw,28px);
+    padding:clamp(6px,1.2vw,14px);
     background:
       radial-gradient(900px 480px at 12% -10%, rgba(203,166,247,.20), transparent 62%),
       radial-gradient(900px 480px at 92% -8%, rgba(137,180,250,.16), transparent 62%),
@@ -19,7 +19,10 @@
     font-family:'JetBrains Mono','Fira Code',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   }
   .desktop{
-    position:relative; width:100%; max-width:1000px; aspect-ratio:1000/650;
+    position:relative; width:100%;
+    max-width:min(1180px, calc((100vh - 28px) * 1000 / 650));
+    max-width:min(1180px, calc((100dvh - 28px) * 1000 / 650));
+    aspect-ratio:1000/650;
     border-radius:22px; overflow:hidden; background:#0b0b14;
     box-shadow:0 0 0 1px rgba(255,255,255,.06), 0 30px 80px -30px rgba(0,0,0,.9), 0 0 120px -40px rgba(203,166,247,.35);
     user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent;
@@ -81,12 +84,12 @@
   .np2 .np-title{font-size:1.18cqw}
   .np2 .np-artist{font-size:.9cqw}
   .np-title{font-size:1.75cqw; font-weight:700; color:#cdd6f4; line-height:1.05; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-  .np-artist{font-size:1.06cqw; color:#a6adc8; line-height:1.05; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-  .np-artist .np-src{color:#7f849c}
+  .np-artist{font-size:1.06cqw; color:#bac2de; line-height:1.05; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .np-artist .np-src{color:#a6adc8}
   .np-prog{position:absolute; left:42.4%; top:82.95%; width:53.8%; height:.3cqw; border-radius:1px; background:#313244; display:none; pointer-events:none}
   .desktop.live[data-ws="1"] .np-prog{display:block}
   .np-prog i{display:block; height:100%; width:0%; background:#f5c2e7; border-radius:1px; transition:width 1s linear}
-  .np-time{position:absolute; top:84.15%; font-size:.9cqw; line-height:1; color:#585b70; display:none; pointer-events:none}
+  .np-time{position:absolute; top:84.15%; font-size:.9cqw; line-height:1; color:#7f849c; display:none; pointer-events:none}
   .desktop.live[data-ws="1"] .np-time{display:block}
   #npElapsed{left:42.4%}
   #npTotal{left:auto; right:3.8%}
@@ -106,21 +109,79 @@
   .vbtn:hover{background:rgba(203,166,247,.28); border-color:#cba6f7; color:#fff}
   .vbtn:active{background:rgba(203,166,247,.48)}
   .vbtn:focus-visible{outline:.15cqw solid #cba6f7; outline-offset:.15cqw}
-  .vval{font-size:.95cqw; color:#7f849c; min-width:4.8cqw; text-align:center; cursor:pointer; white-space:nowrap}
+  .vval{font-size:.95cqw; color:#b4befe; min-width:4.8cqw; text-align:center; cursor:pointer; white-space:nowrap}
   .vval:hover{color:#cdd6f4}
 
+  /* clickable bottom tabs matching the pill tabs baked into the SVG */
+  .tab{
+    position:absolute; top:90.46%; height:4.15%;
+    appearance:none; -webkit-appearance:none; background:transparent; border:0; padding:0; margin:0;
+    border-radius:999px; cursor:pointer; transition:background .15s, box-shadow .15s;
+  }
+  .tab[data-ws="1"]{left:32.6%; width:10.8%}
+  .tab[data-ws="2"]{left:44.2%; width:12%}
+  .tab[data-ws="3"]{left:57%; width:10.4%}
+  .tab:hover{background:rgba(203,166,247,.12); box-shadow:inset 0 0 0 1px rgba(203,166,247,.55)}
+  .tab:active{background:rgba(203,166,247,.22)}
+  .tab:focus-visible{outline:2px solid #cba6f7; outline-offset:2px}
+
+  /* graceful offline / paused state: static "Last played" badge with CSS-only visualizer */
+  .last-badge{
+    position:absolute; right:2.5%; top:58.6%; z-index:4;
+    display:none; align-items:center; justify-content:center; gap:.45cqw;
+    min-width:13.8cqw; padding:.32cqw .75cqw; border-radius:999px;
+    background:#181825; border:1px solid #45475a;
+    color:#bac2de; font-size:.95cqw; font-weight:600; line-height:1;
+    letter-spacing:.02em; pointer-events:none;
+  }
+  .desktop.fallback[data-ws="1"] .last-badge{display:inline-flex}
+  .last-badge .viz{display:inline-flex; align-items:flex-end; gap:.18cqw; height:1.05cqw}
+  .last-badge .viz i{
+    display:block; width:.22cqw; height:100%; border-radius:1px; background:#f5c2e7;
+    transform-origin:bottom; animation:lastviz .9s ease-in-out infinite;
+  }
+  .last-badge .viz i:nth-child(1){height:38%; animation-delay:-.30s}
+  .last-badge .viz i:nth-child(2){height:72%; animation-delay:-.12s}
+  .last-badge .viz i:nth-child(3){height:100%; animation-delay:-.42s}
+  .last-badge .viz i:nth-child(4){height:56%; animation-delay:-.22s}
+  @keyframes lastviz{0%,100%{transform:scaleY(.32)}50%{transform:scaleY(1)}}
+  .play.loading .badge::before{content:"…"; margin-left:0}
+  .mobile-shot{display:none}
+
   @media (prefers-reduced-motion: reduce){*{transition:none!important; animation:none!important}}
+
+  /* mobile: stack portrait, fastfetch and cava vertically */
+  @media (max-width: 768px){
+    body{height:auto; padding:8px 8px 16px; place-items:start center}
+    .desktop{
+      width:100%; max-width:440px; aspect-ratio:440/1220; border-radius:18px;
+      max-height:none;
+    }
+    .shot:not(.mobile-shot){display:none}
+    .mobile-shot{display:block}
+    .ws{top:1.4754%; height:1.9672%; width:5.9091%; border-radius:7px}
+    .ws[data-ws="1"]{left:12.2727%}
+    .ws[data-ws="2"]{left:19.0909%}
+    .ws[data-ws="3"]{left:25.9091%}
+    .tab,.link,.play,.np-live,.np-prog,.np-time,.vol,.last-badge{display:none!important}
+  }
 </style>
 </head>
 <body>
-<main class="desktop" id="desktop" aria-label="Hyprland desktop — click 1, 2 or 3 in the waybar to switch workspaces">
+<main class="desktop fallback" id="desktop" aria-label="Hyprland desktop — click 1, 2 or 3 in the waybar to switch workspaces">
   <img class="shot on" data-ws="1" src="images/desktop-1.svg" width="1000" height="650" alt="Workspace 1 — interface: portrait, fastfetch, cava now playing">
   <img class="shot" data-ws="2" src="images/desktop-2.svg" width="1000" height="650" alt="Workspace 2 — tech stack: stack.toml, languages, frontend, tools">
   <img class="shot" data-ws="3" src="images/desktop-3.svg" width="1000" height="650" alt="Workspace 3 — projects: EduCore, MergeMates / DevTinder, TgFileToLinkBot">
+  <img class="shot mobile-shot" data-ws="1" src="images/desktop-mobile-1.svg" width="440" height="1220" alt="Workspace 1 mobile — portrait, fastfetch with stack and activity, cava now playing">
+  <img class="shot mobile-shot" data-ws="2" src="images/desktop-mobile-2.svg" width="440" height="1220" alt="Workspace 2 mobile — stack.toml and tech stack">
+  <img class="shot mobile-shot" data-ws="3" src="images/desktop-mobile-3.svg" width="440" height="1220" alt="Workspace 3 mobile — projects and EduCore">
 
   <button class="ws" type="button" data-ws="1" aria-label="Workspace 1 — interface" title="1 · interface"></button>
   <button class="ws" type="button" data-ws="2" aria-label="Workspace 2 — tech stack" title="2 · tech stack"></button>
   <button class="ws" type="button" data-ws="3" aria-label="Workspace 3 — projects" title="3 · projects"></button>
+  <button class="tab" type="button" data-ws="1" aria-label="Show workspace 1 — interface" title="1 · interface"></button>
+  <button class="tab" type="button" data-ws="2" aria-label="Show workspace 2 — tech stack" title="2 · tech stack"></button>
+  <button class="tab" type="button" data-ws="3" aria-label="Show workspace 3 — projects" title="3 · projects"></button>
 
   <!-- now playing on workspace 1: click the album art / song row to play or pause the live lofi radio stream -->
   <button class="play" id="playBtn" type="button" aria-label="Play lofi radio" aria-pressed="false" title="Play / pause lofi radio">
@@ -138,12 +199,16 @@
   <div class="np-prog" aria-hidden="true"><i id="npFill"></i></div>
   <span class="np-time" id="npElapsed" aria-hidden="true"></span>
   <span class="np-time" id="npTotal" aria-hidden="true"></span>
+  <span class="last-badge" id="lastBadge" aria-hidden="true">
+    <span class="viz"><i></i><i></i><i></i><i></i></span>
+    <span>Last played</span>
+  </span>
   <div class="vol" id="volBox" role="group" aria-label="Radio volume">
     <button class="vbtn" id="volDown" type="button" aria-label="Volume down" title="Volume down">−</button>
     <span class="vval" id="volVal" title="Click to mute / unmute" role="button" tabindex="0" aria-label="Mute or unmute radio">vol 80%</span>
     <button class="vbtn" id="volUp" type="button" aria-label="Volume up" title="Volume up">+</button>
   </div>
-  <audio id="radio" preload="none" src="https://lofi.stream.laut.fm/lofi"></audio>
+  <audio id="radio" preload="none" data-src="https://lofi.stream.laut.fm/lofi"></audio>
 
   <!-- contact line on workspace 1: github + email -->
   <a class="link" data-ws="1" id="hotGithub" href="https://github.com/manmoymondal" target="_blank" rel="noopener"
@@ -165,7 +230,7 @@ shots.forEach(el => {
   const src = el.getAttribute("src");
   el.src = src + (src.includes("?") ? "&" : "?") + "v=" + Date.now();
 });
-const wss = [...document.querySelectorAll(".ws")];
+const wss = [...document.querySelectorAll(".ws, .tab")];
 const links = [...document.querySelectorAll(".link")];
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let current = "1", timer = null;
@@ -192,47 +257,69 @@ addEventListener("keydown", e => {
   else if (e.key === "ArrowLeft") { show(current === "1" ? "3" : String(+current - 1)); stopAuto(); }
 });
 
-// ---- lofi radio: click the now-playing row (workspace 1) to listen to the same stream ----
+// ---- lofi radio: lazy-load on demand; fall back to a static "Last played" badge ----
 const radio = document.getElementById("radio");
 const playBtn = document.getElementById("playBtn");
+const streamSrc = radio.dataset.src;
+let streamTimer = null;
 radio.volume = 0.8;
-playBtn.addEventListener("click", async () => {
-  stopAuto();
-  if (radio.paused) {
-    try { await radio.play(); } catch (e) { /* stream unreachable / blocked */ }
-  } else {
-    radio.pause();
-  }
-});
-// ---- autoplay: start the radio when the page opens; if the browser blocks audible autoplay,
-// start on the very first click / tap / key anywhere (the play button handles itself) ----
-let autoArm = true;
-function tryAutoplay(){
-  if (!radio.paused || !autoArm) return;
-  const p = radio.play();
-  if (p && p.catch) p.catch(() => {});
-}
-const autoStart = e => {
-  if (!autoArm) return;
-  if (e && e.target && e.target.closest && e.target.closest("#playBtn")) return;
-  if (radio.paused) {
-    const p = radio.play();
-    if (p && p.catch) p.catch(() => {});
-  }
-};
-["pointerdown", "touchstart", "keydown"].forEach(ev => addEventListener(ev, autoStart, {passive: true}));
 
-radio.addEventListener("play", () => {
-  autoArm = false;
+function setFallback(on){
+  desktop.classList.toggle("fallback", on);
+}
+function resetStream(){
+  if (radio.paused && !playBtn.classList.contains("loading")) { setFallback(true); return; }
+  clearTimeout(streamTimer);
+  streamTimer = null;
+  playBtn.classList.remove("playing", "loading");
+  playBtn.setAttribute("aria-pressed", "false");
+  playBtn.setAttribute("aria-label", "Play lofi radio");
+  try { if (!radio.paused) radio.pause(); } catch (e) {}
+  radio.removeAttribute("src");
+  try { radio.load(); } catch (e) {}
+  setFallback(true);
+}
+function startStream(){
+  stopAuto();
+  clearTimeout(streamTimer);
+  setFallback(false);
+  playBtn.classList.add("loading");
+  if (!radio.getAttribute("src")) {
+    radio.setAttribute("src", streamSrc);
+    radio.load();
+  }
+  const p = radio.play();
+  if (p && p.catch) p.catch(() => resetStream());
+  // don't let an unreachable stream hang the page / status bar forever
+  streamTimer = setTimeout(() => {
+    if (radio.paused || radio.readyState < 2) resetStream();
+  }, 7000);
+}
+playBtn.addEventListener("click", () => {
+  if (radio.paused) startStream();
+  else { radio.pause(); setFallback(true); }
+});
+radio.addEventListener("playing", () => {
+  clearTimeout(streamTimer);
+  streamTimer = null;
+  playBtn.classList.remove("loading");
   playBtn.classList.add("playing");
   playBtn.setAttribute("aria-pressed", "true");
   playBtn.setAttribute("aria-label", "Pause lofi radio");
+  setFallback(false);
   syncLive();
 });
 radio.addEventListener("pause", () => {
-  playBtn.classList.remove("playing");
+  clearTimeout(streamTimer);
+  playBtn.classList.remove("playing", "loading");
   playBtn.setAttribute("aria-pressed", "false");
   playBtn.setAttribute("aria-label", "Play lofi radio");
+  setFallback(true);
+});
+radio.addEventListener("error", resetStream);
+radio.addEventListener("stalled", () => {
+  clearTimeout(streamTimer);
+  streamTimer = setTimeout(() => { if (radio.readyState < 2) resetStream(); }, 3000);
 });
 
 // ---- volume: − / + buttons (10% steps), click the label to mute/unmute, mouse wheel for 5% steps ----
@@ -281,8 +368,10 @@ let liveBusy = false;
 async function syncLive(){
   if (liveBusy) return;
   liveBusy = true;
+  const ctrl = new AbortController();
+  const to = setTimeout(() => ctrl.abort(), 5000);
   try {
-    const r = await fetch("https://api.laut.fm/station/lofi/current_song", {cache: "no-store"});
+    const r = await fetch("https://api.laut.fm/station/lofi/current_song", {cache: "no-store", signal: ctrl.signal});
     if (!r.ok) return;
     const d = await r.json();
     const t = String(d.title || "").trim();
@@ -296,8 +385,9 @@ async function syncLive(){
     desktop.classList.add("live");
     tickLive();
   } catch (e) {
-    /* offline or API changed — the baked SVG song stays visible */
+    /* offline or API changed — the baked SVG song / "Last played" badge stays visible */
   } finally {
+    clearTimeout(to);
     liveBusy = false;
   }
 }
@@ -309,7 +399,6 @@ const initial = location.hash.replace("#", "");
 const deep = ["1", "2", "3"].includes(initial);
 show(deep ? initial : "1");
 if (!deep) startAuto();
-tryAutoplay();
 </script>
 </body>
 </html>
