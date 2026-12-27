@@ -813,7 +813,7 @@ def build(mode="cycle"):
                f'<rect class="cur" x="198" y="434.5" width="7" height="13" rx="1" fill="{MAUVE}"/>')
     scene1 += (f'<text x="38" y="471" font-size="11.8" xml:space="preserve"><tspan fill="{GREEN}">$</tspan>'
                f'<tspan fill="{PINK}"> cat contact.txt</tspan></text>'
-               f'<path d="M35 485.5 V527 Q35 534 42 534" fill="none" stroke="{S1}" stroke-width="1.15" stroke-linecap="round"/>'
+               f'<path d="M35 485.5 V534 M35 492 H41.5 M35 513 H41.5 M35 534 H41.5" fill="none" stroke="{S1}" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>'
                + app_icon("x", 44, 485.5)
                + app_icon("github", 44, 506.5)
                + app_icon("gmail", 44, 527.5)
@@ -1217,7 +1217,7 @@ def build_mobile(mode):
                   f'<rect class="cur" x="190" y="290.5" width="7" height="13.8" rx="1" fill="{MAUVE}"/>'
                   f'<text x="28" y="328" font-size="11.8" xml:space="preserve"><tspan fill="{GREEN}">$</tspan>'
                   f'<tspan fill="{PINK}"> cat contact.txt</tspan></text>'
-                  f'<path d="M24 342.5 V384 Q24 389 31 389" fill="none" stroke="{S1}" stroke-width="1.15" stroke-linecap="round"/>'
+                  f'<path d="M24 342.5 V388.8 M24 348.8 H31.5 M24 368.8 H31.5 M24 388.8 H31.5" fill="none" stroke="{S1}" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>'
                   + app_icon("x", 34, 342.5, 12.6)
                   + app_icon("github", 34, 362.5, 12.6)
                   + app_icon("gmail", 34, 382.5, 12.6)
