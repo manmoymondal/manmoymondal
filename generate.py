@@ -794,15 +794,6 @@ def build(mode="cycle"):
         if dot:
             scene1 += f'<circle cx="500" cy="{yy - 3.8}" r="2.8" fill="{GREEN}"/>'
 
-    # compact stack + flagship projects visible on the home pane
-    scene1 += (f'<text x="428" y="258" font-size="9.2" font-weight="700" letter-spacing="1.4" fill="{OVER1}">STACK &amp; FLAGSHIPS</text>'
-               f'<text x="428" y="280" font-size="13" fill="{SUB1}">C · Node.js · Express</text>'
-               f'<text x="428" y="300" font-size="13" fill="{SUB1}">PostgreSQL · Prisma</text>'
-               f'<text x="428" y="323" font-size="13" xml:space="preserve"><tspan fill="{PINK}" font-weight="700">m2m</tspan>'
-               f'<tspan fill="{SUB1}"> interpreter</tspan><tspan fill="{OVER1}"> · C</tspan></text>'
-               f'<text x="428" y="342" font-size="13" xml:space="preserve"><tspan fill="{YELLOW}" font-weight="700">EduCore</tspan>'
-               f'<tspan fill="{SUB1}"> · e-learning platform</tspan></text>')
-
     # activity graph — daily current-month bars, dotted history + solid peak/today
     RX, RW, CH_X0, CH_X1 = 716, 246, 736, 962
     CH_TOP, CH_BOT = 183, 310
@@ -888,15 +879,13 @@ def build(mode="cycle"):
     scene1 += f'<line x1="418" y1="406" x2="970" y2="406" stroke="{TEXT}" stroke-opacity=".07"/>'
     glimpse = [
         (YELLOW, "EduCore", "full-stack LMS · Express · Prisma · PostgreSQL"),
-        (GREEN, "MergeMates", "dev matchmaking · Node · MongoDB · Redis"),
-        (PEACH, "TgFileToLinkBot", "Telegram file-to-link bot · Rust · systems"),
+        (GREEN, "DevTinder", "developer dating app · MERN · matchmaking"),
+        (SKY, "Sentinel-IAM", "identity & access · security · IAM"),
     ]
     for i, (col, name, desc) in enumerate(glimpse):
         gy = 416 + i * 48
         cy = gy + 21
-        meta = (f'<text x="958" y="{cy + 4.6:.1f}" text-anchor="end" font-size="14" fill="{BLUE}">↗</text>'
-                if i < 2 else
-                f'<text x="958" y="{cy + 3.4:.1f}" text-anchor="end" font-size="9.2" font-weight="700" letter-spacing=".8" fill="{PEACH}">wip</text>')
+        meta = f'<text x="958" y="{cy + 4.6:.1f}" text-anchor="end" font-size="14" fill="{BLUE}">↗</text>' 
         scene1 += (f'<rect x="418" y="{gy}" width="552" height="42" rx="8" fill="{BASE}" fill-opacity=".55" '
                    f'stroke="{S0}" stroke-width=".8"/>'
                    f'<circle cx="432" cy="{cy}" r="2.8" fill="{col}"/>'
@@ -1188,17 +1177,9 @@ def build_mobile(mode):
                       f'<text x="112" y="{yy}" font-size="13" fill="{col}">{esc(v)}</text>')
             if dot:
                 scene += f'<circle cx="102" cy="{yy - 3.8}" r="2.8" fill="{GREEN}"/>'
-        scene += (f'<text x="30" y="608" font-size="9.2" font-weight="700" letter-spacing="1.4" fill="{OVER1}">STACK &amp; FLAGSHIPS</text>'
-                  f'<text x="30" y="630" font-size="13" fill="{SUB1}">C · Node.js · Express</text>'
-                  f'<text x="30" y="649" font-size="13" fill="{SUB1}">PostgreSQL · Prisma</text>'
-                  f'<text x="30" y="672" font-size="13" xml:space="preserve"><tspan fill="{PINK}" font-weight="700">m2m</tspan>'
-                  f'<tspan fill="{SUB1}"> interpreter</tspan><tspan fill="{OVER1}"> · C</tspan></text>'
-                  f'<text x="30" y="692" font-size="13" xml:space="preserve"><tspan fill="{YELLOW}" font-weight="700">EduCore</tspan>'
-                  f'<tspan fill="{SUB1}"> · e-learning platform</tspan></text>')
-
-        scene += f'<line x1="28" y1="710" x2="412" y2="710" stroke="{S0}"/>'
-        scene += (f'<text x="28" y="732" font-size="9.4" font-weight="700" letter-spacing="1.4" fill="{SUB1}">ACTIVITY</text>'
-                  f'<text x="412" y="732" text-anchor="end" font-size="8.6" fill="{OVER1}">daily · {md["label"]}</text>')
+        scene += f'<line x1="28" y1="614" x2="412" y2="614" stroke="{S0}"/>'
+        scene += (f'<text x="28" y="636" font-size="9.4" font-weight="700" letter-spacing="1.4" fill="{SUB1}">ACTIVITY</text>'
+                  f'<text x="412" y="636" text-anchor="end" font-size="8.6" fill="{OVER1}">daily · {md["label"]}</text>')
         best_lab = f"BEST {md['best_label']}" if md["best"] > 0 else "BEST DAY"
         stat_cells = [
             (str(md["total"]), "THIS MONTH"),
@@ -1209,16 +1190,16 @@ def build_mobile(mode):
         cell_w = 384 / len(stat_cells)
         for i, (num, label) in enumerate(stat_cells):
             sx = 28 + i * cell_w
-            for k, (gy1, gy2) in enumerate([(747.5, 755.5), (742.5, 755.5), (745.0, 755.5)]):
+            for k, (gy1, gy2) in enumerate([(651.5, 659.5), (646.5, 659.5), (649.0, 659.5)]):
                 lx = sx + 1.5 + k * 2.8
                 scene += (f'<line x1="{lx:.1f}" y1="{gy1}" x2="{lx:.1f}" y2="{gy2}" stroke="{MAUVE}" '
                           f'stroke-width="1.6" stroke-linecap="round" stroke-dasharray="1.4 1.9" opacity=".95"/>')
             num_size = 13.8 if len(num) >= 4 else 14.6
-            scene += (f'<text x="{sx + 13.5:.1f}" y="753.7" font-size="{num_size}" font-weight="700" fill="{TEXT}">{esc(num)}</text>'
-                      f'<text x="{sx:.1f}" y="768.0" font-size="8.6" letter-spacing=".1" fill="{SUB1}">{esc(label)}</text>')
+            scene += (f'<text x="{sx + 13.5:.1f}" y="657.7" font-size="{num_size}" font-weight="700" fill="{TEXT}">{esc(num)}</text>'
+                      f'<text x="{sx:.1f}" y="672.0" font-size="8.6" letter-spacing=".1" fill="{SUB1}">{esc(label)}</text>')
 
         CH_X0, CH_X1 = 58, 412
-        CH_TOP, CH_BOT = 790, 898
+        CH_TOP, CH_BOT = 694, 898
         ch_h = CH_BOT - CH_TOP
         ycap = nice_max(md["best"])
         mid_y = (CH_TOP + CH_BOT) / 2
@@ -1269,14 +1250,12 @@ def build_mobile(mode):
         scene += f'<line x1="28" y1="1008" x2="412" y2="1008" stroke="{TEXT}" stroke-opacity=".07"/>'
         glimpse = [
             (YELLOW, "EduCore", "full-stack LMS · Express · Prisma · PostgreSQL"),
-            (GREEN, "MergeMates", "dev matchmaking · Node · MongoDB · Redis"),
-            (PEACH, "TgFileToLinkBot", "Telegram file-to-link bot · Rust · systems"),
+            (GREEN, "DevTinder", "developer dating app · MERN · matchmaking"),
+            (SKY, "Sentinel-IAM", "identity & access · security · IAM"),
         ]
         for i, (col, name, desc) in enumerate(glimpse):
             gy = 1018 + i * 47
-            meta = (f'<text x="398" y="{gy + 16.8:.1f}" text-anchor="end" font-size="13" fill="{BLUE}">↗</text>'
-                    if i < 2 else
-                    f'<text x="398" y="{gy + 16:.1f}" text-anchor="end" font-size="9.2" font-weight="700" letter-spacing=".8" fill="{PEACH}">wip</text>')
+            meta = f'<text x="398" y="{gy + 16.8:.1f}" text-anchor="end" font-size="13" fill="{BLUE}">↗</text>' 
             scene += (f'<rect x="28" y="{gy}" width="384" height="40" rx="8" fill="{BASE}" fill-opacity=".55" '
                       f'stroke="{S0}" stroke-width=".8"/>'
                       f'<circle cx="42" cy="{gy + 12}" r="2.6" fill="{col}"/>'
