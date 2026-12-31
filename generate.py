@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generates images/desktop.svg — Hyprland rice profile card with three workspaces.
 
-The card auto-cycles Workspace 1 (interface) → 2 (tech stack) → 3 (projects) every 6s
+The card auto-cycles Workspace 1 (interface) → 2 (tech stack) → 3 (projects) every 18s
 using pure CSS. Live clock, GitHub contributions/streak, avatar ink-line portrait and repo
 list are refreshed on every run. Drop-in replacement for the old generate.py.
 """
@@ -356,9 +356,10 @@ def month_summary(days, today=None):
 
 
 def nice_max(v):
-    """Y-axis ceiling with ~15% headroom, sized to a readable even tick pair."""
-    need = max(1, v) * 1.15
-    for cap in (4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512, 768, 1024, 2048):
+    """Y-axis ceiling with a little headroom, sized to a readable even tick pair."""
+    need = max(1, v) * 1.08
+    for cap in (4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96, 128, 160, 192,
+                256, 320, 384, 512, 640, 768, 1024, 1536, 2048):
         if need <= cap:
             return cap
     return int((need + 99) // 100 * 100)
@@ -523,11 +524,11 @@ def fetch_repo_total():
 
 # Catppuccin Mocha — secondary text lifted for contrast on dark tiles
 CRUST, MANTLE, BASE = "#11111b", "#181825", "#1e1e2e"
-S0, S1, S2 = "#313244", "#45475a", "#7f849c"
-TEXT, SUB1, SUB0, OVER1 = "#cdd6f4", "#bac2de", "#bac2de", "#a6adc8"
-MAUVE, PINK, BLUE, SKY = "#cba6f7", "#f5c2e7", "#89b4fa", "#89dceb"
-GREEN, YELLOW, PEACH, RED = "#a6e3a1", "#f9e2af", "#fab387", "#f38ba8"
-TEAL, LAVENDER, ROSEWATER = "#94e2d5", "#b4befe", "#f5e0dc"
+S0, S1, S2 = "#2a2b3a", "#454759", "#6f7387"
+TEXT, SUB1, SUB0, OVER1 = "#e6e8f0", "#c0c4d4", "#aeb2c4", "#858a9f"
+MAUVE, PINK, BLUE, SKY = "#a99cc9", "#c4b3cc", "#8ea6c9", "#9fb2cf"
+GREEN, YELLOW, PEACH, RED = "#8fae9b", "#c7b58f", "#c2a08f", "#c08f96"
+TEAL, LAVENDER, ROSEWATER = "#8faead", "#b3aed0", "#e8e6ef"
 
 # Small app-icon badges for the contact rows (vector, so they render the same in
 # every browser, SVG viewer and GitHub README — no emoji-font dependency).
@@ -572,13 +573,23 @@ STATIC_CSS = """
 @keyframes bl{50%{opacity:0}}
 .dot{animation:pulse 2.6s ease-in-out infinite}
 @keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
-@media (prefers-reduced-motion: reduce){.cur,.dot{animation:none!important}}
+.amb{animation:drift 26s ease-in-out infinite alternate}
+.amb2{animation:drift2 32s ease-in-out infinite alternate}
+@keyframes drift{0%{transform:translate(0,0)}100%{transform:translate(42px,-26px)}}
+@keyframes drift2{0%{transform:translate(0,0)}100%{transform:translate(-38px,24px)}}
+.glow{animation:breathe 5.2s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:.26}50%{opacity:.4}}
+.soft-blink{animation:softblink 2.4s ease-in-out infinite}
+@keyframes softblink{0%,100%{opacity:1}50%{opacity:.35}}
+.today-glow{animation:todaypulse 3.6s ease-in-out infinite}
+@keyframes todaypulse{0%,100%{opacity:.45}50%{opacity:.85}}
+@media (prefers-reduced-motion: reduce){.cur,.dot,.amb,.amb2,.glow,.soft-blink,.today-glow{animation:none!important}}
 """
 
 CYCLE_CSS = STATIC_CSS + """
-.s1{animation:s1 18s linear infinite}
-.s2{animation:s2 18s linear infinite}
-.s3{animation:s3 18s linear infinite}
+.s1{animation:s1 54s linear infinite}
+.s2{animation:s2 54s linear infinite}
+.s3{animation:s3 54s linear infinite}
 @keyframes s1{0%,31%{opacity:1}34.4%,96%{opacity:0}100%{opacity:1}}
 @keyframes s2{0%,31%{opacity:0}34.4%,63%{opacity:1}66.4%,100%{opacity:0}}
 @keyframes s3{0%,63%{opacity:0}66.4%,96%{opacity:1}100%{opacity:0}}
@@ -592,13 +603,13 @@ CYCLE_CSS = STATIC_CSS + """
 
 # ---------- workspace 2 / 3 helpers ----------
 LANG_COLORS = {
-    "JavaScript": YELLOW, "TypeScript": BLUE, "Python": BLUE, "C++": MAUVE, "C": SKY, "HTML": PEACH,
-    "Rust": PEACH, "CSS": BLUE, "Shell": GREEN, "Java": RED, "Go": SKY, "C#": GREEN, "—": S2,
+    "JavaScript": BLUE, "TypeScript": BLUE, "Python": SKY, "C++": MAUVE, "C": LAVENDER, "HTML": PINK,
+    "Rust": MAUVE, "CSS": SKY, "Shell": LAVENDER, "Java": PINK, "Go": SKY, "C#": LAVENDER, "—": S2,
 }
 LANG_ORDER = ["JavaScript", "Python", "C++", "C", "HTML"]
-LANG_PALETTE = [PEACH, BLUE, YELLOW, MAUVE, GREEN, SKY, PINK, TEAL, RED]
-FRONT_PALETTE = [SKY, PEACH, BLUE, GREEN, PINK, YELLOW]
-TOOL_PALETTE = [GREEN, RED, YELLOW, BLUE, MAUVE, SKY]
+LANG_PALETTE = [MAUVE, BLUE, LAVENDER, SKY, PINK]
+FRONT_PALETTE = [SKY, LAVENDER, BLUE, MAUVE, PINK]
+TOOL_PALETTE = [BLUE, MAUVE, LAVENDER, SKY, PINK]
 
 
 def colorize(items, palette):
@@ -676,15 +687,15 @@ def build(mode="cycle"):
     date_txt, time_txt = c["clock"].split(" · ")
     W, H = 1000, 650
 
-    def tile(x, y, w, h, active=False):
+    def tile(x, y, w, h, active=False, fill=None):
         sh = f'<rect x="{x}" y="{y + 7}" width="{w}" height="{h}" rx="14" fill="#000" opacity=".42"/>'
         glow = ""
         if active:
-            glow = (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="14" fill="none" '
+            glow = (f'<rect class="glow" x="{x}" y="{y}" width="{w}" height="{h}" rx="14" fill="none" '
                     f'stroke="url(#focus)" stroke-width="7" opacity=".26" filter="url(#soft)"/>')
         stroke = "url(#focus)" if active else S0
         sw = "2" if active else "1.2"
-        body = (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="14" fill="{MANTLE}" '
+        body = (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="14" fill="{fill or MANTLE}" '
                 f'fill-opacity=".94" stroke="{stroke}" stroke-width="{sw}"/>'
                 f'<path d="M{x + 14} {y + 1} H{x + w - 14}" stroke="#fff" stroke-opacity=".10" stroke-width="1"/>')
         return sh + glow + body
@@ -768,7 +779,7 @@ def build(mode="cycle"):
 
     # ================= WORKSPACE 1 — interface =================
     scene1 = ws_overlay(1, "~/profile  —  kitty")
-    scene1 += tile(14, 62, 378, 504, active=True)
+    scene1 += tile(14, 62, 378, 504, active=True, fill="#141421")
     scene1 += wtitle(14, 86, 378, "portrait.ascii", "kitty · zsh")
     scene1 += f'<line x1="30" y1="98" x2="376" y2="98" stroke="{TEXT}" stroke-opacity=".07"/>'
     scene1 += art_lines(51, 114, 304, 304)
@@ -785,35 +796,25 @@ def build(mode="cycle"):
                f'<text x="62" y="517" font-size="10.2" fill="{BLUE}">{esc(GH)}</text>'
                f'<text x="62" y="538" font-size="10.2" fill="{MAUVE}">{esc(EMAIL)}</text>')
 
-    # fastfetch tile — "Recruiter pack": positioning, status, live daily activity graph
-    scene1 += tile(402, 62, 584, 300)
+    # about + activity tile — full-width intro on top, full-width activity below
+    scene1 += tile(402, 62, 584, 504)
     scene1 += wtitle(402, 86, 584, "about.txt", "profile · backend", BLUE)
     scene1 += f'<line x1="418" y1="98" x2="970" y2="98" stroke="{TEXT}" stroke-opacity=".07"/>'
-    scene1 += (f'<text x="426" y="123" font-size="13" xml:space="preserve"><tspan fill="{GREEN}">$</tspan>'
-               f'<tspan fill="{PINK}"> cat about.txt</tspan></text>'
-               f'<text x="426" y="146" font-size="13.2" font-weight="700" xml:space="preserve"><tspan fill="{TEXT}">manmoymondal</tspan><tspan fill="{MAUVE}"> :: backend developer</tspan></text>'
-               f'<text x="426" y="165" font-size="11.8" xml:space="preserve"><tspan fill="{S2}">└─</tspan><tspan fill="{SUB1}"> building APIs and AI agents</tspan><tspan fill="{MAUVE}">_</tspan></text>')
-    scene1 += f'<path d="M428 194 V300 M428 204 H438 M428 244 H438 M428 284 H438" fill="none" stroke="{S1}" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>'
-    scene1 += (f'<text x="446" y="198" font-size="9.4" font-weight="700" letter-spacing="1.2" fill="{MAUVE}">WHAT I BUILD</text>'
-               f'<text x="446" y="218" font-size="12.2" fill="{TEXT}">Secure APIs · IAM · AI agents</text>'
-               f'<text x="446" y="238" font-size="9.4" font-weight="700" letter-spacing="1.2" fill="{BLUE}">HOW I WORK</text>'
-               f'<text x="446" y="258" font-size="12.2" fill="{SUB1}">Backend-first · system design · PostgreSQL</text>'
-               f'<text x="446" y="278" font-size="9.4" font-weight="700" letter-spacing="1.2" fill="{PINK}">NOW</text>'
-               f'<text x="446" y="298" font-size="12.2" fill="{TEXT}">Sentinel-IAM · Agentic AI</text>'
-               f'<circle cx="432" cy="306.2" r="3" fill="{GREEN}"/>'
-               f'<text x="442" y="310" font-size="12.2" fill="{GREEN}">Open to internships</text>')
+    scene1 += (f'<text x="426" y="134" font-size="20" font-weight="700" letter-spacing=".2" fill="{TEXT}">backend developer</text>'
+               f'<rect x="426" y="150" width="2" height="39" rx="1" fill="url(#focus)" opacity=".55"/>'
+               f'<text x="438" y="163" font-size="13.0" fill="{SUB1}">building secure APIs and identity systems — lately</text>'
+               f'<text x="438" y="185" font-size="13.0" xml:space="preserve"><tspan fill="{SUB1}">exploring </tspan><tspan fill="{LAVENDER}">agentic AI</tspan><tspan fill="{SUB1}"> and developer tooling.</tspan><tspan class="soft-blink" fill="{MAUVE}">_</tspan></text>')
+    scene1 += f'<line x1="426" y1="204" x2="962" y2="204" stroke="{S0}" stroke-opacity=".8"/>'
 
     # activity graph — daily current-month bars, dotted history + solid peak/today
-    RX, RW, CH_X0, CH_X1 = 716, 246, 736, 962
-    CH_TOP, CH_BOT = 183, 310
+    RX, RW, CH_X0, CH_X1 = 426, 536, 468, 962
+    CH_TOP, CH_BOT = 300, 468
     ch_h = CH_BOT - CH_TOP
     md = month_summary(DAYS)
     ycap = nice_max(md["best"])
-    scene1 += f'<line x1="700" y1="108" x2="700" y2="344" stroke="{S0}"/>'
-    scene1 += (f'<text x="{RX}" y="118" font-size="9.4" font-weight="700" letter-spacing="1.4" fill="{SUB1}">ACTIVITY</text>'
-               f'<text x="962" y="118" text-anchor="end" font-size="8.6" fill="{OVER1}">{md["label"]}</text>')
+    scene1 += (f'<text x="{RX}" y="228" font-size="10.0" font-weight="700" letter-spacing="1.4" fill="{SUB1}">ACTIVITY</text>'
+               f'<text x="962" y="228" text-anchor="end" font-size="9.6" fill="{SUB1}">{md["label"]}</text>')
 
-    best_lab = f"BEST {md['best_label']}" if md["best"] > 0 else "BEST DAY"
     stat_cells = [
         (str(md["total"]), "THIS MONTH"),
         (str(md["active"]), "ACTIVE DAYS"),
@@ -822,13 +823,13 @@ def build(mode="cycle"):
     cell_w = RW / len(stat_cells)
     for i, (num, label) in enumerate(stat_cells):
         sx = RX + i * cell_w
-        for k, (gy1, gy2) in enumerate([(142.0, 150.0), (137.0, 150.0), (139.5, 150.0)]):
+        for k, (gy1, gy2) in enumerate([(243.0, 251.0), (238.0, 251.0), (240.5, 251.0)]):
             lx = sx + 1.5 + k * 2.8
             scene1 += (f'<line x1="{lx:.1f}" y1="{gy1}" x2="{lx:.1f}" y2="{gy2}" stroke="{MAUVE}" '
                        f'stroke-width="1.6" stroke-linecap="round" stroke-dasharray="1.4 1.9" opacity=".95"/>')
-        num_size = 13.8 if len(num) >= 4 else 14.6
-        scene1 += (f'<text x="{sx + 13.5:.1f}" y="148.2" font-size="{num_size}" font-weight="700" fill="{TEXT}">{esc(num)}</text>'
-                   f'<text x="{sx:.1f}" y="162.5" font-size="8.6" letter-spacing=".1" fill="{SUB1}">{esc(label)}</text>')
+        num_size = 15.6 if len(num) >= 4 else 16.4
+        scene1 += (f'<text x="{sx + 13.5:.1f}" y="251" font-size="{num_size}" font-weight="700" fill="{TEXT}">{esc(num)}</text>'
+                   f'<text x="{sx:.1f}" y="266.5" font-size="9.6" letter-spacing=".1" fill="{SUB1}">{esc(label)}</text>')
 
     # chart axes + bars
     mid_y = (CH_TOP + CH_BOT) / 2
@@ -837,11 +838,13 @@ def build(mode="cycle"):
                f'<line x1="{CH_X0}" y1="{CH_TOP}" x2="{CH_X1}" y2="{CH_TOP}" stroke="{S0}" stroke-opacity=".65" stroke-dasharray="1.5 3"/>'
                f'<line x1="{CH_X0}" y1="{CH_BOT}" x2="{CH_X1}" y2="{CH_BOT}" stroke="{S0}"/>')
     for tick_y, tick_v in [(CH_TOP, ycap), (mid_y, ycap // 2), (CH_BOT, 0)]:
-        scene1 += f'<text x="730" y="{tick_y + 2.8:.1f}" text-anchor="end" font-size="7.8" fill="{OVER1}">{tick_v}</text>'
+        scene1 += f'<text x="{CH_X0 - 8}" y="{tick_y + 3.0:.1f}" text-anchor="end" font-size="8.8" fill="{SUB1}">{tick_v}</text>'
 
     last_day = md["last"]
     day_step = (CH_X1 - CH_X0) / last_day
-    bw = min(4.8, max(2.2, day_step * 0.64))
+    bw = min(11.0, max(2.6, day_step * 0.68))
+    tday = md["today"]
+    tcx = CH_X0 + (tday - 0.5) * day_step
     for i in range(last_day):
         day = i + 1
         if day > md["today"]:
@@ -850,62 +853,43 @@ def build(mode="cycle"):
         bx = cx - bw / 2
         v = md["counts"][i]
         if v <= 0:
-            scene1 += f'<rect x="{bx:.1f}" y="{CH_BOT - 1.3:.1f}" width="{bw:.2f}" height="1.3" rx=".65" fill="{S1}" opacity=".85"/>'
+            scene1 += f'<rect x="{bx:.1f}" y="{CH_BOT - 1.6:.1f}" width="{bw:.2f}" height="1.6" rx=".8" fill="{S1}" opacity=".85"/>'
             continue
-        bh = max(2.4, v / ycap * ch_h)
+        bh = max(2.8, v / ycap * ch_h)
         fill = "url(#bars)" if (day == md["best_day"] or day == md["today"]) else "url(#dots)"
-        scene1 += f'<rect x="{bx:.1f}" y="{CH_BOT - bh:.1f}" width="{bw:.2f}" height="{bh:.1f}" rx="1.2" fill="{fill}"/>'
+        scene1 += f'<rect x="{bx:.1f}" y="{CH_BOT - bh:.1f}" width="{bw:.2f}" height="{bh:.1f}" rx="2.2" fill="{fill}"/>'
 
-    # Today marker (arrow pointing at today's bar)
-    tday = md["today"]
-    tcx = CH_X0 + (tday - 0.5) * day_step
-    tv = md["counts"][tday - 1] if 1 <= tday <= last_day else 0
-    ttop = CH_BOT - (max(2.4, tv / ycap * ch_h) if tv > 0 else 0)
-    ty = max(CH_TOP + 8.6, ttop - 10.8)
-    scene1 += (f'<text x="{tcx:.1f}" y="{ty:.1f}" text-anchor="middle" font-size="8.2" font-weight="700" fill="{PINK}">Today</text>'
-               f'<path d="M{tcx - 3.3:.1f} {ty + 2.4:.1f} H{tcx + 3.3:.1f} L{tcx:.1f} {ty + 6.8:.1f} Z" fill="{PINK}"/>')
+    # tallest-day value label above its bar
+    if md["best"] > 0:
+        bday = md["best_day"]
+        bcx = CH_X0 + (bday - 0.5) * day_step
+        btop = CH_BOT - max(2.4, md["best"] / ycap * ch_h)
+        by = max(CH_TOP - 5.0, btop - 5.5)
+        scene1 += (f'<text x="{bcx:.1f}" y="{by:.1f}" text-anchor="middle" font-size="9.0" '
+                   f'font-weight="700" fill="{LAVENDER}">{md["best"]}</text>')
+
+    # subtle glowing "Today" label just above today's contribution line
+    scene1 += (f'<text class="today-glow" x="{tcx - 8:.1f}" y="{CH_BOT - 6:.1f}" font-size="8.8" font-weight="700" '
+               f'fill="{PINK}" opacity=".55" filter="url(#soft)">Today</text>'
+               f'<text x="{tcx - 8:.1f}" y="{CH_BOT - 6:.1f}" font-size="8.8" font-weight="700" '
+               f'fill="{LAVENDER}">Today</text>')
 
     # x-axis ticks
-    for d in sorted(set([1, 5, 10, 15, 20, 25, last_day])):
+    for d in sorted(set([1, 5, 10, 15, 20, 25, last_day, tday])):
         if d > last_day:
             continue
         cx = CH_X0 + (d - 0.5) * day_step
-        tick_col = PINK if d == tday else S2
-        scene1 += f'<text x="{cx:.1f}" y="{CH_BOT + 13.2}" text-anchor="middle" font-size="7.8" fill="{tick_col}">{d}</text>'
+        tick_col = LAVENDER if d == tday else SUB1
+        scene1 += f'<text x="{cx:.1f}" y="{CH_BOT + 14.0}" text-anchor="middle" font-size="8.8" fill="{tick_col}">{d}</text>'
 
     # footer keeps the live last-year contributions + repository totals visible
-    scene1 += (f'<text x="{RX}" y="343" font-size="9.6" xml:space="preserve">'
+    scene1 += f'<line x1="426" y1="510" x2="962" y2="510" stroke="{S1}" stroke-opacity=".75"/>'
+    scene1 += (f'<text x="{RX}" y="536" font-size="10.4" xml:space="preserve">'
                f'<tspan fill="{PINK}">●</tspan><tspan fill="{TEXT}" font-weight="700"> {CONTRIB}</tspan>'
-               f'<tspan fill="{OVER1}"> total contributions</tspan></text>'
-               f'<text x="962" y="343" text-anchor="end" font-size="9.6" xml:space="preserve">'
+               f'<tspan fill="{SUB1}"> total contributions</tspan></text>'
+               f'<text x="962" y="536" text-anchor="end" font-size="10.4" xml:space="preserve">'
                f'<tspan fill="{BLUE}">●</tspan><tspan fill="{TEXT}" font-weight="700"> {REPOS}</tspan>'
-               f'<tspan fill="{OVER1}"> repositories</tspan></text>')
-
-    # compact selected-work glimpse on the landing pane
-    scene1 += tile(402, 372, 584, 194)
-    scene1 += wtitle(402, 396, 584, "projects", "selected work · 03", YELLOW)
-    scene1 += f'<line x1="418" y1="406" x2="970" y2="406" stroke="{TEXT}" stroke-opacity=".07"/>'
-    glimpse = [
-        (PINK, "Sentinel-IAM", "passkeys · TOTP · RBAC"),
-        (YELLOW, "EduCore", "full-stack LMS · Express · Prisma · PostgreSQL"),
-        (GREEN, "DevTinder", "developer matching app · MERN"),
-    ]
-    for i, (col, name, desc) in enumerate(glimpse):
-        gy = 416 + i * 48
-        cy = gy + 21
-        meta = f'<text x="958" y="{cy + 4.6:.1f}" text-anchor="end" font-size="14" fill="{BLUE}">↗</text>' 
-        sentinel_border = (
-            f'<rect x="416" y="{gy - 2}" width="556" height="46" rx="10" fill="none" '
-            f'stroke="url(#projectGlow)" stroke-width="2.2" opacity=".92" filter="url(#soft)"/>'
-            if i == 0 else ""
-        )
-        scene1 += sentinel_border
-        scene1 += (f'<rect x="418" y="{gy}" width="552" height="42" rx="8" fill="{BASE}" fill-opacity=".55" '
-                   f'stroke="{PINK if i == 0 else S0}" stroke-width="{1.2 if i == 0 else .8}"/>'
-                   f'<circle cx="432" cy="{cy}" r="2.8" fill="{col}"/>'
-                   f'<text x="446" y="{cy + 4.2:.1f}" font-size="12.4" font-weight="700" fill="{TEXT}">{esc(name)}</text>'
-                   f'<text x="590" y="{cy + 3.7:.1f}" font-size="10.4" fill="{SUB1}">{esc(desc)}</text>'
-                   + meta)
+               f'<tspan fill="{SUB1}"> repositories</tspan></text>')
 
     # ================= WORKSPACE 2 — tech stack =================
     toml_lines = build_toml()
@@ -1055,10 +1039,10 @@ def build(mode="cycle"):
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="{MONO}" font-size="13">
 <defs>
   <linearGradient id="wall" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b0b14"/><stop offset=".5" stop-color="#151522"/><stop offset="1" stop-color="#1b1b2c"/></linearGradient>
-  <radialGradient id="gMauve"><stop offset="0" stop-color="{MAUVE}" stop-opacity=".30"/><stop offset="1" stop-color="{MAUVE}" stop-opacity="0"/></radialGradient>
-  <radialGradient id="gBlue"><stop offset="0" stop-color="{BLUE}" stop-opacity=".24"/><stop offset="1" stop-color="{BLUE}" stop-opacity="0"/></radialGradient>
-  <radialGradient id="gPink"><stop offset="0" stop-color="{PINK}" stop-opacity=".18"/><stop offset="1" stop-color="{PINK}" stop-opacity="0"/></radialGradient>
-  <radialGradient id="gTeal"><stop offset="0" stop-color="{TEAL}" stop-opacity=".14"/><stop offset="1" stop-color="{TEAL}" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gMauve"><stop offset="0" stop-color="{MAUVE}" stop-opacity=".22"/><stop offset="1" stop-color="{MAUVE}" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gBlue"><stop offset="0" stop-color="{BLUE}" stop-opacity=".18"/><stop offset="1" stop-color="{BLUE}" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gPink"><stop offset="0" stop-color="{PINK}" stop-opacity=".13"/><stop offset="1" stop-color="{PINK}" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gTeal"><stop offset="0" stop-color="{TEAL}" stop-opacity=".11"/><stop offset="1" stop-color="{TEAL}" stop-opacity="0"/></radialGradient>
   <linearGradient id="focus" x1="14" y1="62" x2="392" y2="566" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{MAUVE}"/><stop offset=".45" stop-color="{PINK}"/><stop offset=".75" stop-color="{BLUE}"/><stop offset="1" stop-color="{TEAL}"/></linearGradient>
   <linearGradient id="ag" x1="38" y1="132" x2="38" y2="465" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{ROSEWATER}"/><stop offset=".35" stop-color="{PINK}"/><stop offset=".68" stop-color="{MAUVE}"/><stop offset="1" stop-color="{BLUE}"/></linearGradient>
   <linearGradient id="bars" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="{MAUVE}"/><stop offset=".55" stop-color="{PINK}"/><stop offset="1" stop-color="{LAVENDER}"/></linearGradient>
@@ -1073,10 +1057,10 @@ def build(mode="cycle"):
 </defs>
 <g clip-path="url(#card)">
   <rect width="{W}" height="{H}" fill="url(#wall)"/>
-  <circle cx="150" cy="120" r="380" fill="url(#gMauve)"/>
-  <circle cx="900" cy="170" r="400" fill="url(#gBlue)"/>
-  <circle cx="860" cy="620" r="330" fill="url(#gPink)"/>
-  <circle cx="60" cy="640" r="330" fill="url(#gTeal)"/>
+  <circle class="amb" cx="150" cy="120" r="380" fill="url(#gMauve)"/>
+  <circle class="amb2" cx="900" cy="170" r="400" fill="url(#gBlue)"/>
+  <circle class="amb2" cx="860" cy="620" r="330" fill="url(#gPink)"/>
+  <circle class="amb" cx="60" cy="640" r="330" fill="url(#gTeal)"/>
   <rect width="{W}" height="{H}" fill="url(#grid)"/>
   <circle cx="500" cy="330" r="300" fill="none" stroke="{TEXT}" stroke-opacity=".04" stroke-width="1.2"/>
 
@@ -1104,15 +1088,15 @@ def build_mobile(mode):
     W, H = 440, 1220
     md = month_summary(DAYS)
 
-    def tile(x, y, w, h, active=False):
+    def tile(x, y, w, h, active=False, fill=None):
         sh = f'<rect x="{x}" y="{y + 6}" width="{w}" height="{h}" rx="14" fill="#000" opacity=".42"/>'
         glow = ""
         if active:
-            glow = (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="14" fill="none" '
+            glow = (f'<rect class="glow" x="{x}" y="{y}" width="{w}" height="{h}" rx="14" fill="none" '
                     f'stroke="url(#focus)" stroke-width="6" opacity=".24" filter="url(#soft)"/>')
         stroke = "url(#focus)" if active else S0
         sw = "2" if active else "1.2"
-        body = (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="14" fill="{MANTLE}" '
+        body = (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="14" fill="{fill or MANTLE}" '
                 f'fill-opacity=".94" stroke="{stroke}" stroke-width="{sw}"/>'
                 f'<path d="M{x + 14} {y + 1} H{x + w - 14}" stroke="#fff" stroke-opacity=".10" stroke-width="1"/>')
         return sh + glow + body
@@ -1156,7 +1140,7 @@ def build_mobile(mode):
     if mode == "1":
         # ---- workspace 1: portrait → fastfetch + stack/activity ----
         scene = ws_overlay(1, "~/profile  —  kitty")
-        scene += tile(12, 58, 416, 352, active=True)
+        scene += tile(12, 58, 416, 352, active=True, fill="#141421")
         scene += wtitle(12, 80, 416, "portrait.ascii", "kitty · zsh")
         scene += f'<line x1="28" y1="92" x2="412" y2="92" stroke="{TEXT}" stroke-opacity=".07"/>'
         scene += art_lines(133, 100, 174, 174)
@@ -1174,25 +1158,16 @@ def build_mobile(mode):
                   f'<text x="52" y="393" font-size="10.2" fill="{MAUVE}">{esc(EMAIL)}</text>')
 
         scene += '<g transform="translate(0 8)">'
-        scene += tile(12, 414, 416, 548)
+        scene += tile(12, 414, 416, 746)
         scene += wtitle(12, 436, 416, "about.txt", "profile · backend", BLUE)
         scene += f'<line x1="28" y="448" x2="412" y2="448" stroke="{TEXT}" stroke-opacity=".07"/>'
-        scene += (f'<text x="30" y="472" font-size="13" xml:space="preserve"><tspan fill="{GREEN}">$</tspan>'
-                  f'<tspan fill="{PINK}"> cat about.txt</tspan></text>'
-                  f'<text x="30" y="495" font-size="11.6" font-weight="700" xml:space="preserve"><tspan fill="{TEXT}">manmoymondal</tspan><tspan fill="{MAUVE}"> :: backend developer</tspan></text>'
-                  f'<text x="30" y="514" font-size="11.2" xml:space="preserve"><tspan fill="{S2}">└─</tspan><tspan fill="{SUB1}"> building APIs and AI agents</tspan><tspan fill="{MAUVE}">_</tspan></text>')
-        scene += f'<path d="M30 536 V650 M30 548 H38 M30 588 H38 M30 628 H38 M30 650 H38" fill="none" stroke="{S1}" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>'
-        scene += (f'<text x="46" y="544" font-size="9.4" font-weight="700" letter-spacing="1.2" fill="{MAUVE}">WHAT I BUILD</text>'
-                  f'<text x="46" y="562" font-size="12.2" fill="{TEXT}">Secure APIs · IAM · AI agents</text>'
-                  f'<text x="46" y="584" font-size="9.4" font-weight="700" letter-spacing="1.2" fill="{BLUE}">HOW I WORK</text>'
-                  f'<text x="46" y="602" font-size="12.2" fill="{SUB1}">Backend-first · system design · PostgreSQL</text>'
-                  f'<text x="46" y="624" font-size="9.4" font-weight="700" letter-spacing="1.2" fill="{PINK}">NOW</text>'
-                  f'<text x="46" y="642" font-size="12.2" fill="{TEXT}">Sentinel-IAM · Agentic AI</text>'
-                  f'<circle cx="34" cy="650.2" r="3" fill="{GREEN}"/>'
-                  f'<text x="44" y="654" font-size="12.2" fill="{GREEN}">Open to internships</text>')
-        scene += f'<line x1="28" y1="614" x2="412" y2="614" stroke="{S0}"/>'
-        scene += (f'<text x="28" y="636" font-size="9.4" font-weight="700" letter-spacing="1.4" fill="{SUB1}">ACTIVITY</text>'
-                  f'<text x="412" y="636" text-anchor="end" font-size="8.6" fill="{OVER1}">{md["label"]}</text>')
+        scene += (f'<text x="30" y="474" font-size="15" font-weight="700" fill="{TEXT}">backend developer</text>'
+                  f'<text x="30" y="497" font-size="11.8" fill="{SUB1}">building secure APIs and</text>'
+                  f'<text x="30" y="515" font-size="11.8" xml:space="preserve"><tspan fill="{SUB1}">identity systems — lately exploring</tspan></text>'
+                  f'<text x="30" y="533" font-size="11.8" xml:space="preserve"><tspan fill="{LAVENDER}">agentic AI</tspan><tspan fill="{SUB1}"> and developer tooling.</tspan><tspan class="soft-blink" fill="{MAUVE}">_</tspan></text>')
+        scene += f'<line x1="28" y1="568" x2="412" y2="568" stroke="{S0}"/>'
+        scene += (f'<text x="28" y="590" font-size="10.0" font-weight="700" letter-spacing="1.4" fill="{SUB1}">ACTIVITY</text>'
+                  f'<text x="412" y="590" text-anchor="end" font-size="9.6" fill="{SUB1}">{md["label"]}</text>')
         best_lab = f"BEST {md['best_label']}" if md["best"] > 0 else "BEST DAY"
         stat_cells = [
             (str(md["total"]), "THIS MONTH"),
@@ -1202,16 +1177,16 @@ def build_mobile(mode):
         cell_w = 384 / len(stat_cells)
         for i, (num, label) in enumerate(stat_cells):
             sx = 28 + i * cell_w
-            for k, (gy1, gy2) in enumerate([(651.5, 659.5), (646.5, 659.5), (649.0, 659.5)]):
+            for k, (gy1, gy2) in enumerate([(611.5, 619.5), (606.5, 619.5), (609.0, 619.5)]):
                 lx = sx + 1.5 + k * 2.8
                 scene += (f'<line x1="{lx:.1f}" y1="{gy1}" x2="{lx:.1f}" y2="{gy2}" stroke="{MAUVE}" '
                           f'stroke-width="1.6" stroke-linecap="round" stroke-dasharray="1.4 1.9" opacity=".95"/>')
             num_size = 13.8 if len(num) >= 4 else 14.6
-            scene += (f'<text x="{sx + 13.5:.1f}" y="657.7" font-size="{num_size}" font-weight="700" fill="{TEXT}">{esc(num)}</text>'
-                      f'<text x="{sx:.1f}" y="672.0" font-size="8.6" letter-spacing=".1" fill="{SUB1}">{esc(label)}</text>')
+            scene += (f'<text x="{sx + 13.5:.1f}" y="617.7" font-size="{num_size}" font-weight="700" fill="{TEXT}">{esc(num)}</text>'
+                      f'<text x="{sx:.1f}" y="633.0" font-size="9.8" letter-spacing=".1" fill="{SUB1}">{esc(label)}</text>')
 
         CH_X0, CH_X1 = 58, 412
-        CH_TOP, CH_BOT = 694, 898
+        CH_TOP, CH_BOT = 676, 1040
         ch_h = CH_BOT - CH_TOP
         ycap = nice_max(md["best"])
         mid_y = (CH_TOP + CH_BOT) / 2
@@ -1219,10 +1194,12 @@ def build_mobile(mode):
                   f'<line x1="{CH_X0}" y1="{CH_TOP}" x2="{CH_X1}" y2="{CH_TOP}" stroke="{S0}" stroke-opacity=".65" stroke-dasharray="1.5 3"/>'
                   f'<line x1="{CH_X0}" y1="{CH_BOT}" x2="{CH_X1}" y2="{CH_BOT}" stroke="{S0}"/>')
         for tick_y, tick_v in [(CH_TOP, ycap), (mid_y, ycap // 2), (CH_BOT, 0)]:
-            scene += f'<text x="52" y="{tick_y + 2.8:.1f}" text-anchor="end" font-size="8.0" fill="{OVER1}">{tick_v}</text>'
+            scene += f'<text x="52" y="{tick_y + 3.2:.1f}" text-anchor="end" font-size="9.2" fill="{SUB1}">{tick_v}</text>'
         last_day = md["last"]
         day_step = (CH_X1 - CH_X0) / last_day
-        bw = min(6.2, max(2.8, day_step * 0.62))
+        bw = min(7.2, max(3.0, day_step * 0.72))
+        tday = md["today"]
+        tcx = CH_X0 + (tday - 0.5) * day_step
         for i in range(last_day):
             day = i + 1
             if day > md["today"]:
@@ -1231,55 +1208,38 @@ def build_mobile(mode):
             bx = cx - bw / 2
             v = md["counts"][i]
             if v <= 0:
-                scene += f'<rect x="{bx:.1f}" y="{CH_BOT - 1.4:.1f}" width="{bw:.2f}" height="1.4" rx=".7" fill="{S1}" opacity=".85"/>'
+                scene += f'<rect x="{bx:.1f}" y="{CH_BOT - 1.6:.1f}" width="{bw:.2f}" height="1.6" rx=".8" fill="{S1}" opacity=".85"/>'
                 continue
-            bh = max(2.6, v / ycap * ch_h)
+            bh = max(2.8, v / ycap * ch_h)
             fill = "url(#bars)" if (day == md["best_day"] or day == md["today"]) else "url(#dots)"
-            scene += f'<rect x="{bx:.1f}" y="{CH_BOT - bh:.1f}" width="{bw:.2f}" height="{bh:.1f}" rx="1.4" fill="{fill}"/>'
-        tday = md["today"]
-        tcx = CH_X0 + (tday - 0.5) * day_step
-        tv = md["counts"][tday - 1] if 1 <= tday <= last_day else 0
-        ttop = CH_BOT - (max(2.6, tv / ycap * ch_h) if tv > 0 else 0)
-        ty = max(CH_TOP + 9.0, ttop - 11.0)
-        scene += (f'<text x="{tcx:.1f}" y="{ty:.1f}" text-anchor="middle" font-size="8.4" font-weight="700" fill="{PINK}">Today</text>'
-                  f'<path d="M{tcx - 3.4:.1f} {ty + 2.4:.1f} H{tcx + 3.4:.1f} L{tcx:.1f} {ty + 6.8:.1f} Z" fill="{PINK}"/>')
-        for d in sorted(set([1, 5, 10, 15, 20, 25, last_day])):
+            scene += f'<rect x="{bx:.1f}" y="{CH_BOT - bh:.1f}" width="{bw:.2f}" height="{bh:.1f}" rx="1.6" fill="{fill}"/>'
+        # tallest-day value label above its bar
+        if md["best"] > 0:
+            bday = md["best_day"]
+            bcx = CH_X0 + (bday - 0.5) * day_step
+            btop = CH_BOT - max(2.8, md["best"] / ycap * ch_h)
+            by = max(CH_TOP - 6.0, btop - 6.0)
+            scene += (f'<text x="{bcx:.1f}" y="{by:.1f}" text-anchor="middle" font-size="9.4" '
+                      f'font-weight="700" fill="{LAVENDER}">{md["best"]}</text>')
+
+        # subtle glowing "Today" label just above today's contribution line
+        scene += (f'<text class="today-glow" x="{tcx - 6:.1f}" y="{CH_BOT - 7:.1f}" font-size="8.8" font-weight="700" '
+                  f'fill="{PINK}" opacity=".55" filter="url(#soft)">Today</text>'
+                  f'<text x="{tcx - 6:.1f}" y="{CH_BOT - 7:.1f}" font-size="8.8" font-weight="700" '
+                  f'fill="{LAVENDER}">Today</text>')
+        for d in sorted(set([1, 5, 10, 15, 20, 25, last_day, tday])):
             if d > last_day:
                 continue
             cx = CH_X0 + (d - 0.5) * day_step
-            tick_col = PINK if d == tday else S2
-            scene += f'<text x="{cx:.1f}" y="{CH_BOT + 14}" text-anchor="middle" font-size="8.0" fill="{tick_col}">{d}</text>'
-        scene += (f'<text x="28" y="940" font-size="9.6" xml:space="preserve">'
+            tick_col = LAVENDER if d == tday else SUB1
+            scene += f'<text x="{cx:.1f}" y="{CH_BOT + 15}" text-anchor="middle" font-size="9.2" fill="{tick_col}">{d}</text>'
+        scene += f'<line x1="28" y1="1088" x2="412" y2="1088" stroke="{S1}" stroke-opacity=".75"/>'
+        scene += (f'<text x="28" y="1116" font-size="10.4" xml:space="preserve">'
                   f'<tspan fill="{PINK}">●</tspan><tspan fill="{TEXT}" font-weight="700"> {CONTRIB}</tspan>'
-                  f'<tspan fill="{OVER1}"> total contributions</tspan></text>'
-                  f'<text x="412" y="940" text-anchor="end" font-size="9.6" xml:space="preserve">'
+                  f'<tspan fill="{SUB1}"> total contributions</tspan></text>'
+                  f'<text x="412" y="1116" text-anchor="end" font-size="10.4" xml:space="preserve">'
                   f'<tspan fill="{BLUE}">●</tspan><tspan fill="{TEXT}" font-weight="700"> {REPOS}</tspan>'
-                  f'<tspan fill="{OVER1}"> repositories</tspan></text>')
-
-        # compact selected-work glimpse on the mobile landing pane
-        scene += tile(12, 974, 416, 190)
-        scene += wtitle(12, 996, 416, "projects", "selected work · 03", YELLOW)
-        scene += f'<line x1="28" y1="1008" x2="412" y2="1008" stroke="{TEXT}" stroke-opacity=".07"/>'
-        glimpse = [
-            (PINK, "Sentinel-IAM", "passkeys · TOTP · RBAC"),
-            (YELLOW, "EduCore", "full-stack LMS · Express · Prisma · PostgreSQL"),
-            (GREEN, "DevTinder", "developer matching app · MERN"),
-        ]
-        for i, (col, name, desc) in enumerate(glimpse):
-            gy = 1018 + i * 47
-            meta = f'<text x="398" y="{gy + 16.8:.1f}" text-anchor="end" font-size="13" fill="{BLUE}">↗</text>' 
-            sentinel_border = (
-                f'<rect x="26" y="{gy - 2}" width="388" height="44" rx="10" fill="none" '
-                f'stroke="url(#projectGlow)" stroke-width="2" opacity=".92" filter="url(#soft)"/>'
-                if i == 0 else ""
-            )
-            scene += sentinel_border
-            scene += (f'<rect x="28" y="{gy}" width="384" height="40" rx="8" fill="{BASE}" fill-opacity=".55" '
-                      f'stroke="{PINK if i == 0 else S0}" stroke-width="{1.2 if i == 0 else .8}"/>'
-                      f'<circle cx="42" cy="{gy + 12}" r="2.6" fill="{col}"/>'
-                      f'<text x="54" y="{gy + 16.3:.1f}" font-size="12" font-weight="700" fill="{TEXT}">{esc(name)}</text>'
-                      f'<text x="54" y="{gy + 29.5:.1f}" font-size="9.6" fill="{SUB1}">{esc(desc)}</text>'
-                      + meta)
+                  f'<tspan fill="{SUB1}"> repositories</tspan></text>')
 
         scene += '</g>'
 
@@ -1441,10 +1401,10 @@ def build_mobile(mode):
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="{MONO}" font-size="13">
 <defs>
   <linearGradient id="wall" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b0b14"/><stop offset=".5" stop-color="#151522"/><stop offset="1" stop-color="#1b1b2c"/></linearGradient>
-  <radialGradient id="gMauve"><stop offset="0" stop-color="{MAUVE}" stop-opacity=".30"/><stop offset="1" stop-color="{MAUVE}" stop-opacity="0"/></radialGradient>
-  <radialGradient id="gBlue"><stop offset="0" stop-color="{BLUE}" stop-opacity=".24"/><stop offset="1" stop-color="{BLUE}" stop-opacity="0"/></radialGradient>
-  <radialGradient id="gPink"><stop offset="0" stop-color="{PINK}" stop-opacity=".18"/><stop offset="1" stop-color="{PINK}" stop-opacity="0"/></radialGradient>
-  <radialGradient id="gTeal"><stop offset="0" stop-color="{TEAL}" stop-opacity=".14"/><stop offset="1" stop-color="{TEAL}" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gMauve"><stop offset="0" stop-color="{MAUVE}" stop-opacity=".22"/><stop offset="1" stop-color="{MAUVE}" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gBlue"><stop offset="0" stop-color="{BLUE}" stop-opacity=".18"/><stop offset="1" stop-color="{BLUE}" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gPink"><stop offset="0" stop-color="{PINK}" stop-opacity=".13"/><stop offset="1" stop-color="{PINK}" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gTeal"><stop offset="0" stop-color="{TEAL}" stop-opacity=".11"/><stop offset="1" stop-color="{TEAL}" stop-opacity="0"/></radialGradient>
   <linearGradient id="focus" x1="12" y1="58" x2="428" y2="560" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{MAUVE}"/><stop offset=".45" stop-color="{PINK}"/><stop offset=".75" stop-color="{BLUE}"/><stop offset="1" stop-color="{TEAL}"/></linearGradient>
   <linearGradient id="bars" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="{MAUVE}"/><stop offset=".55" stop-color="{PINK}"/><stop offset="1" stop-color="{LAVENDER}"/></linearGradient>
   <pattern id="dots" width="2" height="2" patternUnits="userSpaceOnUse"><rect width="2" height="2" fill="{MAUVE}" fill-opacity=".26"/><circle cx=".7" cy=".7" r=".55" fill="{PINK}" fill-opacity=".95"/></pattern>
@@ -1459,10 +1419,10 @@ def build_mobile(mode):
 </defs>
 <g clip-path="url(#card)">
   <rect width="{W}" height="{H}" fill="url(#wall)"/>
-  <circle cx="60" cy="120" r="260" fill="url(#gMauve)"/>
-  <circle cx="400" cy="360" r="300" fill="url(#gBlue)"/>
-  <circle cx="380" cy="1020" r="260" fill="url(#gPink)"/>
-  <circle cx="40" cy="1120" r="240" fill="url(#gTeal)"/>
+  <circle class="amb" cx="60" cy="120" r="260" fill="url(#gMauve)"/>
+  <circle class="amb2" cx="400" cy="360" r="300" fill="url(#gBlue)"/>
+  <circle class="amb2" cx="380" cy="1020" r="260" fill="url(#gPink)"/>
+  <circle class="amb" cx="40" cy="1120" r="240" fill="url(#gTeal)"/>
   <rect width="{W}" height="{H}" fill="url(#grid)"/>
 
   <rect x="12" y="16" width="416" height="36" rx="11" fill="#000" opacity=".35"/>
